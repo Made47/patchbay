@@ -1,6 +1,7 @@
 package pl.geesio.patchbay.client;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -25,8 +26,31 @@ final class RuleText {
         return rounded.signum() == 0 ? "0" : rounded.stripTrailingZeros().toPlainString();
     }
 
+    /** Skrót dla ciasnych miejsc, np. 12.3k. Ucina zamiast zaokrąglać, żeby nie zawyżać stanu. */
+    static String compact(double value) {
+        if (Math.abs(value) < 10_000) {
+            return number(value);
+        }
+        String[] suffixes = {"k", "M", "G", "T"};
+        double scaled = value / 1000;
+        int suffix = 0;
+        while (Math.abs(scaled) >= 1000 && suffix < suffixes.length - 1) {
+            scaled /= 1000;
+            suffix++;
+        }
+        return BigDecimal.valueOf(scaled).setScale(1, RoundingMode.DOWN).stripTrailingZeros().toPlainString()
+                + suffixes[suffix];
+    }
+
     private static String withUnit(double value, Rule.Unit unit) {
         return number(value) + (unit == Rule.Unit.PERCENT ? "%" : "");
+    }
+
+    /** Tekst przycięty wielokropkiem do podanej szerokości. */
+    static String fit(Font font, Component text, int width) {
+        String full = text.getString();
+        return font.width(full) <= width ? full
+                : font.plainSubstrByWidth(full, width - font.width("...")) + "...";
     }
 
     static Component machine(@Nullable CabinetView.Device device) {

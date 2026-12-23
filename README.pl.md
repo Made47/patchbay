@@ -7,7 +7,7 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 
 > **Stworzone z pomocą AI.** Mod powstaje przy pomocy sztucznej inteligencji (Claude od Anthropic) pod kierunkiem autora.
 
-> **Wczesna wersja.** Działają bloki, łączenie, sondy, reguły i ich edytor. Monitory są na razie puste.
+> **Wczesna wersja.** Wszystko, co opisano niżej, działa, ale nie było jeszcze testowane z innymi modami technicznymi.
 
 ## Zawartość
 
@@ -16,7 +16,7 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 | **Szafa sterownicza** | przechowuje do 32 podłączonych urządzeń; prawy klik otwiera edytor reguł |
 | **Sonda** | płytka na maszynie, odczytuje przedmioty, płyny i energię przez ściankę, na której wisi |
 | **Przekaźnik** | płytka na maszynie, daje sygnał redstone tylko tej maszynie |
-| **Monitor** | płytka, która pokaże wartości i ostrzeżenia |
+| **Monitor** | płytka z ekranem, pokazuje wartości i liczbę reguł bez danych |
 | **Łącznik** | podłącza urządzenia do szafy |
 
 ### Łączenie
@@ -38,6 +38,10 @@ przestań przy drugim progu*. Wartości to ilości albo procent pojemności.
 - Gdy reguła nie ma danych (brak sondy, niezaładowany chunk), jej przekaźnik się wyłącza, chyba że decyduje wyższa reguła.
 - Gdy niezaładowany jest chunk samej szafy, przekaźniki zostają w ostatnim stanie.
 
+### Monitor
+Podłączony monitor pokazuje wartości używane w regułach. Kliknij go prawym przyciskiem, żeby samemu wybrać do 4 wartości.
+Zielony oznacza, że działa reguła oparta na tej wartości, czerwony brak danych, a pasek pokazuje zapełnienie maszyny.
+
 ### Adaptery dla innych modów
 Każdy mod udostępniający standardowe capabilities NeoForge (przedmioty, płyny, energia) działa bez adaptera.
 Dla innych danych zaimplementuj `ProbeAdapter` z `pl.geesio.patchbay.api` i zarejestruj go przez
@@ -48,7 +52,7 @@ do restartu, a pozostałe działają dalej.
 - [x] Bloki, łącznik, połączenia
 - [x] Odczyt przedmiotów, płynów i energii, silnik reguł
 - [x] Edytor reguł
-- [ ] Monitor
+- [x] Monitor
 - [ ] Adapter Create i pierwsza alfa
 
 ## Budowanie

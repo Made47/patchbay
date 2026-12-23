@@ -5,6 +5,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.registry.ModBlockEntities;
@@ -17,7 +18,11 @@ public class DeviceBlockEntity extends BlockEntity {
     private BlockPos cabinet;
 
     public DeviceBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.DEVICE.get(), pos, state);
+        this(ModBlockEntities.DEVICE.get(), pos, state);
+    }
+
+    protected DeviceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     @Nullable

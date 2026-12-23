@@ -31,6 +31,7 @@ import pl.geesio.patchbay.probe.EnergyAdapter;
 import pl.geesio.patchbay.probe.FluidAdapter;
 import pl.geesio.patchbay.probe.ItemAdapter;
 import pl.geesio.patchbay.probe.Probes;
+import pl.geesio.patchbay.probe.Readings;
 import pl.geesio.patchbay.registry.ModBlocks;
 import pl.geesio.patchbay.rule.Rule;
 import pl.geesio.patchbay.rule.Rule.Comparison;
@@ -92,8 +93,8 @@ public final class RuleTests {
     public static void missingDataTurnsRelayOff(GameTestHelper helper) {
         Rule iron = rule(Comparison.LESS, Unit.AMOUNT, 1000, 1500, true);
         Rule energy = new Rule(true, P, ENERGY, Comparison.LESS, Unit.AMOUNT, 1000, 1000, R, true);
-        RuleEngine.Reader ironMissing = (probe, metric) -> metric.equals(IRON)
-                ? new Reading.Unavailable(Component.literal("brak")) : new Reading.Value(1, 0);
+        Readings ironMissing = new Readings(source -> source.metric().equals(IRON)
+                ? new Reading.Unavailable(Component.literal("brak")) : new Reading.Value(1, 0));
 
         var errorFirst = RuleEngine.evaluate(List.of(iron, energy), Set.of(iron), Set.of(R), ironMissing);
         assertStates(helper, errorFirst, State.ERROR, State.OVERRIDDEN);
@@ -123,10 +124,10 @@ public final class RuleTests {
         int[] reads = {0};
         Rule first = rule(Comparison.LESS, Unit.AMOUNT, 10, 10, true);
         Rule second = rule(Comparison.GREATER, Unit.AMOUNT, 90, 90, false);
-        RuleEngine.evaluate(List.of(first, second), Set.of(), Set.of(R), (probe, metric) -> {
+        RuleEngine.evaluate(List.of(first, second), Set.of(), Set.of(R), new Readings(source -> {
             reads[0]++;
             return new Reading.Value(50, 0);
-        });
+        }));
         helper.assertValueEqual(reads[0], 1, "liczba odczytów");
         helper.succeed();
     }
@@ -315,7 +316,7 @@ public final class RuleTests {
     }
 
     private static RuleEngine.Outcome evaluate(List<Rule> rules, Set<Rule> met, Reading reading) {
-        return RuleEngine.evaluate(rules, met, Set.of(R), (probe, metric) -> reading);
+        return RuleEngine.evaluate(rules, met, Set.of(R), new Readings(source -> reading));
     }
 
     private static void assertSequence(GameTestHelper helper, Rule rule, double[] values, State... expected) {

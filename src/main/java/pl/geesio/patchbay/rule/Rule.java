@@ -9,6 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
+import pl.geesio.patchbay.probe.Source;
 
 import java.util.List;
 import java.util.Locale;
@@ -60,6 +61,10 @@ public record Rule(boolean enabled, BlockPos probe, Metric metric, Comparison co
         probe = probe.immutable();
         relay = relay.immutable();
         stop = comparison == Comparison.LESS ? Math.max(stop, threshold) : Math.min(stop, threshold);
+    }
+
+    public Source source() {
+        return new Source(probe, metric);
     }
 
     public Rule withEnabled(boolean value) {

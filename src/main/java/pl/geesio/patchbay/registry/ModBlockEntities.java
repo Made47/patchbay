@@ -7,6 +7,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 import pl.geesio.patchbay.device.DeviceBlockEntity;
+import pl.geesio.patchbay.device.MonitorBlockEntity;
 
 public final class ModBlockEntities {
     private ModBlockEntities() {}
@@ -22,5 +23,10 @@ public final class ModBlockEntities {
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DeviceBlockEntity>> DEVICE =
             BLOCK_ENTITIES.register("device", () -> BlockEntityType.Builder.of(DeviceBlockEntity::new,
-                    ModBlocks.PROBE.get(), ModBlocks.RELAY.get(), ModBlocks.MONITOR.get()).build(null));
+                    ModBlocks.PROBE.get(), ModBlocks.RELAY.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MonitorBlockEntity>> MONITOR =
+            BLOCK_ENTITIES.register("monitor", () -> BlockEntityType.Builder.of(MonitorBlockEntity::new,
+                    ModBlocks.MONITOR.get()).build(null));
 }

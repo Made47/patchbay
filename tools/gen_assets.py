@@ -87,6 +87,11 @@ def textures():
     d.rectangle((2, 2, 13, 12), fill=EDGE)
     d.line([(3, 10), (5, 8), (7, 9), (9, 5), (12, 4)], fill=TEAL)
     d.point((13, 14), fill=COPPER)
+    save(img, "item", "monitor")
+
+    img, d = panel(DARK)                       # w świecie treść rysuje MonitorRenderer
+    d.rectangle((1, 1, 14, 14), fill=EDGE)
+    d.rectangle((0, 0, 15, 15), outline=BODY)
     save(img, "block", "monitor")
 
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -146,6 +151,7 @@ def models():
     for name, scale in (("probe", 1.7), ("relay", 1.7), ("monitor", 0.9)):
         write_json(ASSETS / f"models/item/{name}.json", {      # w ekwipunku przodem do gracza
             "parent": f"patchbay:block/{name}",
+            **({"textures": {"front": "patchbay:item/monitor"}} if name == "monitor" else {}),
             "display": {"gui": {"rotation": [90, 180, 0], "scale": [scale] * 3}}})
     write_json(ASSETS / "models/item/linker.json", {
         "parent": "minecraft:item/handheld", "textures": {"layer0": "patchbay:item/linker"}})
@@ -230,6 +236,16 @@ LANG = {
     "gui.patchbay.no_probes": ("No probes linked", "Brak podłączonych sond"),
     "gui.patchbay.no_relays": ("No relays linked", "Brak podłączonych przekaźników"),
     "gui.patchbay.unknown_device": ("Unavailable device", "Niedostępne urządzenie"),
+    "gui.patchbay.monitor.hint": ("With nothing chosen, the monitor shows values from the rules.",
+                                  "Gdy nic nie wybierzesz, monitor pokazuje wartości z reguł."),
+    "gui.patchbay.monitor.add": ("+ Add value", "+ Dodaj wartość"),
+    "gui.patchbay.monitor.remove": ("Remove the value", "Usuń wartość"),
+    "monitor.patchbay.not_linked": ("Not linked", "Niepodłączony"),
+    "monitor.patchbay.empty": ("No values", "Brak wartości"),
+    "monitor.patchbay.no_data": ("no data", "brak danych"),
+    "monitor.patchbay.errors": ("Rule errors: %s", "Błędy reguł: %s"),
+    "message.patchbay.monitor_not_linked": ("Link the monitor to a cabinet with the linker first",
+                                            "Najpierw podłącz monitor do szafy łącznikiem"),
     "gui.patchbay.state.disabled": ("Disabled", "Wyłączona"),
     "gui.patchbay.state.idle": ("Waiting: now %s", "Czeka: teraz %s"),
     "gui.patchbay.state.active": ("Active: now %s", "Aktywna: teraz %s"),

@@ -36,15 +36,9 @@ public class RelayBlock extends DeviceBlock {
     /** Przełącza przekaźnik. Nic nie robi, jeśli w tym miejscu go nie ma lub stan się nie zmienia. */
     public static void setPowered(Level level, BlockPos pos, boolean powered) {
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof RelayBlock relay && state.getValue(POWERED) != powered) {
+        if (state.getBlock() instanceof RelayBlock && state.getValue(POWERED) != powered) {
             level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_ALL);
-            relay.notifySupport(level, pos, state);
         }
-    }
-
-    /** Silny sygnał przechodzi przez maszynę, więc jej sąsiedzi też muszą dostać aktualizację. */
-    private void notifySupport(Level level, BlockPos pos, BlockState state) {
-        level.updateNeighborsAt(supportPos(pos, state), this);
     }
 
     @Override
@@ -52,22 +46,12 @@ public class RelayBlock extends DeviceBlock {
         return true;
     }
 
-    /** Sygnał idzie tylko do maszyny, żeby przekaźnik nie włączał przypadkiem sąsiednich bloków. */
+    /**
+     * Tylko słaby sygnał i tylko w stronę maszyny. Silny przeszedłby przez nią dalej
+     * i włączał maszyny stojące obok.
+     */
     @Override
     protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         return state.getValue(POWERED) && side == state.getValue(FACING) ? 15 : 0;
-    }
-
-    @Override
-    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return getSignal(state, level, pos, side);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        super.onRemove(state, level, pos, newState, moved);
-        if (!moved && !state.is(newState.getBlock()) && state.getValue(POWERED)) {
-            notifySupport(level, pos, state);
-        }
     }
 }

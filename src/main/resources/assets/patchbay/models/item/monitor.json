@@ -1,5 +1,8 @@
 {
   "parent": "patchbay:block/monitor",
+  "textures": {
+    "front": "patchbay:item/monitor"
+  },
   "display": {
     "gui": {
       "rotation": [

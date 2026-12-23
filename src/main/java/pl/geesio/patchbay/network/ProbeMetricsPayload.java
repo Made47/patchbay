@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Metric;
-import pl.geesio.patchbay.cabinet.CabinetMenu;
+import pl.geesio.patchbay.cabinet.LinkedMenu;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +26,7 @@ public record ProbeMetricsPayload(int containerId, BlockPos probe, List<Entry> e
     public static final StreamCodec<ByteBuf, ProbeMetricsPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ProbeMetricsPayload::containerId,
             BlockPos.STREAM_CODEC, ProbeMetricsPayload::probe,
-            Entry.STREAM_CODEC.apply(ByteBufCodecs.list(CabinetMenu.MAX_METRICS)), ProbeMetricsPayload::entries,
+            Entry.STREAM_CODEC.apply(ByteBufCodecs.list(LinkedMenu.MAX_METRICS)), ProbeMetricsPayload::entries,
             ProbeMetricsPayload::new);
 
     @Override

@@ -107,6 +107,13 @@ public final class Links {
         }
     }
 
+    /** Szafa urządzenia, o ile jest załadowana i też o nim wie. */
+    @Nullable
+    public static CabinetBlockEntity cabinetOf(Level level, DeviceBlockEntity device) {
+        CabinetBlockEntity cabinet = device.getCabinet() == null ? null : cabinet(level, device.getCabinet());
+        return cabinet != null && cabinet.getDevices().contains(device.getBlockPos()) ? cabinet : null;
+    }
+
     /** Przekaźnik bez szafy zostaje wyłączony, bo nikt już by go nie przełączył. */
     private static void release(Level level, BlockPos devicePos, DeviceBlockEntity device) {
         device.setCabinet(null);

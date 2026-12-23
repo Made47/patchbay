@@ -1,14 +1,12 @@
 package pl.geesio.patchbay.rule;
 
 import net.minecraft.core.BlockPos;
-import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.Reading;
+import pl.geesio.patchbay.probe.Readings;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -18,11 +16,6 @@ import java.util.Set;
 public final class RuleEngine {
     private RuleEngine() {}
 
-    @FunctionalInterface
-    public interface Reader {
-        Reading read(BlockPos probe, Metric metric);
-    }
-
     /**
      * @param statuses po jednym na regułę, w tej samej kolejności
      * @param met      reguły spełnione; trzeba je podać przy następnym liczeniu
@@ -30,19 +23,17 @@ public final class RuleEngine {
      */
     public record Outcome(List<RuleStatus> statuses, Set<Rule> met, Set<BlockPos> powered) {}
 
-    private record Source(BlockPos probe, Metric metric) {}
-
     /** @param relays dostępne przekaźniki */
-    public static Outcome evaluate(List<Rule> rules, Set<Rule> previouslyMet, Set<BlockPos> relays, Reader reader) {
+    public static Outcome evaluate(List<Rule> rules, Set<Rule> previouslyMet, Set<BlockPos> relays,
+                                   Readings readings) {
         List<RuleStatus> statuses = new ArrayList<>(rules.size());
         Set<Rule> met = new HashSet<>();
         Set<BlockPos> decided = new HashSet<>();
         Set<BlockPos> powered = new HashSet<>();
-        Map<Source, Reading> readings = new HashMap<>();
 
         for (Rule rule : rules) {
             boolean wasMet = previouslyMet.contains(rule);
-            RuleStatus status = check(rule, wasMet, relays, readings, reader);
+            RuleStatus status = check(rule, wasMet, relays, readings);
             // po chwilowej utracie danych reguła wraca do stanu sprzed przerwy
             if (status.state() == RuleStatus.State.ACTIVE || status.state() == RuleStatus.State.ERROR && wasMet) {
                 met.add(rule);
@@ -61,17 +52,14 @@ public final class RuleEngine {
         return new Outcome(List.copyOf(statuses), Set.copyOf(met), Set.copyOf(powered));
     }
 
-    private static RuleStatus check(Rule rule, boolean wasMet, Set<BlockPos> relays,
-                                    Map<Source, Reading> readings, Reader reader) {
+    private static RuleStatus check(Rule rule, boolean wasMet, Set<BlockPos> relays, Readings readings) {
         if (!rule.enabled()) {
             return new RuleStatus(RuleStatus.State.DISABLED, null, null);
         }
         if (!relays.contains(rule.relay())) {
             return RuleStatus.error("relay_missing");
         }
-        Reading reading = readings.computeIfAbsent(new Source(rule.probe(), rule.metric()),
-                source -> reader.read(source.probe(), source.metric()));
-        return switch (reading) {
+        return switch (readings.get(rule.source())) {
             case Reading.Unavailable unavailable -> RuleStatus.error(unavailable.reason());
             case Reading.Value value -> {
                 double current = value.amount();

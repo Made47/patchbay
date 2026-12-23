@@ -26,6 +26,8 @@ import pl.geesio.patchbay.link.Links;
 import pl.geesio.patchbay.registry.ModBlocks;
 import pl.geesio.patchbay.registry.ModItems;
 
+import java.util.List;
+
 /** Testy w grze: {@code ./gradlew runGameTestServer}. */
 @GameTestHolder(Patchbay.MODID)
 @PrefixGameTestTemplate(false)
@@ -121,22 +123,22 @@ public final class LinkTests {
         helper.succeed();
     }
 
-    /** Przekaźnik zasila swoją maszynę i to, co za nią, ale nie blok obok siebie. */
+    /** Przekaźnik zasila swoją maszynę, ale nie sąsiadów maszyny ani blok obok siebie. */
     @GameTest(template = "empty")
     public static void relayPowersOnlyItsMachine(GameTestHelper helper) {
-        BlockPos behindMachine = DEVICE.below(2);
-        BlockPos besideRelay = DEVICE.east();
+        BlockPos machine = DEVICE.below();
+        List<BlockPos> others = List.of(machine.below(), machine.west(), DEVICE.east());
         placeDevice(helper, DEVICE, ModBlocks.RELAY.get());
-        helper.setBlock(behindMachine, Blocks.REDSTONE_LAMP);
-        helper.setBlock(besideRelay, Blocks.REDSTONE_LAMP);
+        helper.setBlock(machine, Blocks.REDSTONE_LAMP);
+        others.forEach(pos -> helper.setBlock(pos, Blocks.REDSTONE_LAMP));
 
         RelayBlock.setPowered(helper.getLevel(), helper.absolutePos(DEVICE), true);
-        helper.assertBlockProperty(behindMachine, RedstoneLampBlock.LIT, true);
-        helper.assertBlockProperty(besideRelay, RedstoneLampBlock.LIT, false);
+        helper.assertBlockProperty(machine, RedstoneLampBlock.LIT, true);
+        others.forEach(pos -> helper.assertBlockProperty(pos, RedstoneLampBlock.LIT, false));
 
         helper.setBlock(DEVICE, Blocks.AIR);
         // lampa gaśnie z opóźnieniem 4 ticków
-        helper.succeedWhen(() -> helper.assertBlockProperty(behindMachine, RedstoneLampBlock.LIT, false));
+        helper.succeedWhen(() -> helper.assertBlockProperty(machine, RedstoneLampBlock.LIT, false));
     }
 
     @GameTest(template = "empty")

@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.cabinet.CabinetView;
 
-/** Serwer -> klient: aktualny stan otwartej szafy. {@code reset} cofa zmiany, których serwer nie przyjął. */
+/** Serwer -> klient: aktualny stan szafy, z której korzysta otwarte okno. {@code reset} cofa zmiany, których serwer nie przyjął. */
 public record CabinetViewPayload(int containerId, boolean reset, CabinetView view) implements CustomPacketPayload {
     public static final Type<CabinetViewPayload> TYPE = new Type<>(Patchbay.id("cabinet_view"));
     public static final StreamCodec<RegistryFriendlyByteBuf, CabinetViewPayload> STREAM_CODEC = StreamCodec.composite(

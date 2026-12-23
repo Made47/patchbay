@@ -8,7 +8,7 @@ relays switch machines on and off. All code and art are original.
 > **Made with AI.** This mod was created with the help of artificial intelligence (Claude by Anthropic),
 > under the direction of the author.
 
-> **Early development.** Blocks, linking, probes, rules and the rule editor work. Monitors stay blank for now.
+> **Early development.** Everything described below works, but it has not been tested with other tech mods yet.
 
 ## Content
 
@@ -17,7 +17,7 @@ relays switch machines on and off. All code and art are original.
 | **Control Cabinet** | keeps up to 32 linked devices; right-click opens the rule editor |
 | **Probe** | plate on a machine, reads items, fluids and energy through the face it hangs on |
 | **Relay** | plate on a machine, gives a redstone signal to that machine only |
-| **Monitor** | plate that will show values and warnings |
+| **Monitor** | plate with a screen, shows values and the number of rules without data |
 | **Linker** | links devices to a cabinet |
 
 ### Linking
@@ -39,6 +39,10 @@ stop at a second threshold*. Values can be amounts or percent of capacity.
 - When a rule has no data (probe removed, chunk not loaded), its relay is switched off, unless a higher rule decides.
 - If the cabinet's own chunk is unloaded, relays keep their last state.
 
+### Monitor
+A linked monitor shows the values used by the rules. Right-click it to choose up to 4 values yourself.
+Green means that a rule based on the value is active, red means no data; the bar shows how full the machine is.
+
 ### Adapters for other mods
 Every mod that exposes the standard NeoForge item, fluid or energy capabilities works without an adapter.
 For other data implement `ProbeAdapter` from `pl.geesio.patchbay.api` and register it with `ProbeAdapters.register`
@@ -48,7 +52,7 @@ in your mod constructor. An adapter that throws is logged and disabled until res
 - [x] Blocks, linker, links
 - [x] Reading items, fluids and energy, rule engine
 - [x] Rule editor
-- [ ] Monitor
+- [x] Monitor
 - [ ] Create adapter, first alpha
 
 ## Building

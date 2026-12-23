@@ -8,16 +8,20 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import pl.geesio.patchbay.Patchbay;
-import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.Reading;
 import pl.geesio.patchbay.device.DeviceBlock;
+import pl.geesio.patchbay.device.MonitorBlockEntity;
+import pl.geesio.patchbay.device.MonitorContent;
 import pl.geesio.patchbay.device.RelayBlock;
 import pl.geesio.patchbay.link.Links;
 import pl.geesio.patchbay.probe.Probes;
+import pl.geesio.patchbay.probe.Readings;
+import pl.geesio.patchbay.probe.Source;
 import pl.geesio.patchbay.registry.ModBlockEntities;
 import pl.geesio.patchbay.rule.Rule;
 import pl.geesio.patchbay.rule.RuleEngine;
@@ -28,6 +32,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** Urządzenia i reguły szafy. Połączenia zmieniaj przez {@link pl.geesio.patchbay.link.Links}, bo mają dwa końce. */
@@ -125,7 +130,7 @@ public class CabinetBlockEntity extends BlockEntity {
         }
     }
 
-    /** Czyta sondy, liczy reguły i ustawia przekaźniki. */
+    /** Czyta sondy, liczy reguły, ustawia przekaźniki i odświeża monitory. */
     public void evaluate(ServerLevel level) {
         Links.prune(level, this);
         Set<BlockPos> relays = new LinkedHashSet<>();
@@ -134,8 +139,8 @@ public class CabinetBlockEntity extends BlockEntity {
                 relays.add(pos);
             }
         }
-        RuleEngine.Outcome outcome = RuleEngine.evaluate(rules, metRules, relays,
-                (probe, metric) -> read(level, probe, metric));
+        Readings readings = new Readings(source -> read(level, source));
+        RuleEngine.Outcome outcome = RuleEngine.evaluate(rules, metRules, relays, readings);
         statuses = outcome.statuses();
         if (!metRules.equals(outcome.met())) {
             metRules = outcome.met();
@@ -144,10 +149,34 @@ public class CabinetBlockEntity extends BlockEntity {
         for (BlockPos relay : relays) {
             RelayBlock.setPowered(level, relay, outcome.powered().contains(relay));
         }
+        for (BlockPos pos : List.copyOf(devices)) {
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof MonitorBlockEntity monitor) {
+                monitor.setContent(createContent(monitor.getSources(), readings));
+            }
+        }
     }
 
-    private Reading read(ServerLevel level, BlockPos probe, Metric metric) {
-        return devices.contains(probe) ? Probes.read(level, probe, metric)
+    /** Wartości wybrane w monitorze, a gdy żadnych nie wybrano, wartości z reguł od najważniejszej. */
+    private MonitorContent createContent(List<Source> chosen, Readings readings) {
+        List<Source> sources = !chosen.isEmpty() ? chosen
+                : rules.stream().filter(Rule::enabled).map(Rule::source).distinct().limit(MonitorBlockEntity.MAX_LINES).toList();
+        int errors = (int) statuses.stream().filter(status -> status.state() == RuleStatus.State.ERROR).count();
+        return new MonitorContent(sources.stream().map(source -> createLine(source, readings)).toList(), errors);
+    }
+
+    private MonitorContent.Line createLine(Source source, Readings readings) {
+        boolean active = false;
+        for (int i = 0; i < rules.size(); i++) {
+            active |= statuses.get(i).state() == RuleStatus.State.ACTIVE && rules.get(i).source().equals(source);
+        }
+        Block machine = viewDevice(source.probe()).machine();
+        return readings.get(source) instanceof Reading.Value value
+                ? new MonitorContent.Line(source.metric(), machine, Optional.of(value.amount()), value.capacity(), active)
+                : new MonitorContent.Line(source.metric(), machine, Optional.empty(), 0, active);
+    }
+
+    private Reading read(ServerLevel level, Source source) {
+        return devices.contains(source.probe()) ? Probes.read(level, source.probe(), source.metric())
                 : new Reading.Unavailable(Component.translatable("status.patchbay.probe_missing"));
     }
 
