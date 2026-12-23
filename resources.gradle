@@ -1,0 +1,58 @@
+// Pliki zasobów są zapisane w formacie 1.21.1; tu powstają z nich formaty pozostałych wersji gry.
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+def newItems = stonecutter.eval(stonecutter.current.version, '>=26.1')
+def newLoot = stonecutter.eval(stonecutter.current.version, '>=26.3')
+def old = stonecutter.eval(stonecutter.current.version, '<1.20.5')
+def oldTags = old && project.name.endsWith('-neoforge') ? 'forge:' : 'c:'
+def modId = mod_id
+
+tasks.named('processResources') {
+    inputs.property('newItems', newItems)
+    inputs.property('newLoot', newLoot)
+    inputs.property('old', old)
+    if (old) {
+        // wcześniej foldery danych miały nazwy w liczbie mnogiej
+        eachFile { file ->
+            file.path = file.path.replace('/recipe/', '/recipes/').replace('/loot_table/', '/loot_tables/')
+                    .replace('/tags/block/', '/tags/blocks/').replace('/structure/', '/structures/')
+        }
+        includeEmptyDirs = false
+    }
+    def output = destinationDir
+    doLast {
+        def edit = { String dir, Closure change ->
+            new File(output, dir).eachFileMatch(~/.*\.json/) { file ->
+                def json = new JsonSlurper().parse(file)
+                change(json)
+                file.setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)), 'UTF-8')
+            }
+        }
+        if (old) {
+            edit("data/$modId/recipes") { recipe ->
+                recipe.result = [item: recipe.result.id, count: recipe.result.count]
+                recipe.key.each { key, value -> if (value.tag) value.tag = value.tag.replace('c:', oldTags) }
+            }
+            new File(output, 'pack.mcmeta').setText(JsonOutput.toJson([pack: [description: modId, pack_format: 15]]), 'UTF-8')
+        }
+        if (newItems) {
+            // składniki to same nazwy, a wygląd przedmiotu wskazuje osobny plik
+            edit("data/$modId/recipe") { recipe ->
+                recipe.key = recipe.key.collectEntries { key, value -> [key, value.tag ? "#$value.tag".toString() : value.item] }
+            }
+            def items = new File(output, "assets/$modId/items")
+            items.mkdirs()
+            new File(output, "assets/$modId/models/item").eachFile { file ->
+                def name = file.name.replace('.json', '')
+                new File(items, file.name).setText(JsonOutput.toJson(
+                        [model: [type: 'minecraft:model', model: "$modId:item/$name".toString()]]), 'UTF-8')
+            }
+        }
+        if (newLoot) {
+            edit("data/$modId/loot_table/blocks") { table ->
+                table.pools.each { pool -> pool.condition = [type: pool.remove('conditions')[0].condition] }
+            }
+        }
+    }
+}

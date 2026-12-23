@@ -1,10 +1,7 @@
 package pl.geesio.patchbay.device;
 
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -12,6 +9,7 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 import pl.geesio.patchbay.cabinet.LinkedMenu;
+import pl.geesio.patchbay.platform.Wire;
 import pl.geesio.patchbay.probe.Source;
 import pl.geesio.patchbay.registry.ModBlocks;
 import pl.geesio.patchbay.registry.ModMenus;
@@ -20,22 +18,26 @@ import java.util.List;
 
 /** Okno monitora: wybór wartości z sond szafy, do której monitor jest podłączony. */
 public class MonitorMenu extends LinkedMenu {
-    public static final StreamCodec<ByteBuf, List<Source>> SOURCES_CODEC =
-            Source.STREAM_CODEC.apply(ByteBufCodecs.list(MonitorBlockEntity.MAX_LINES));
+    public static void writeSources(FriendlyByteBuf buffer, List<Source> sources) {
+        Wire.writeList(buffer, sources, (b, source) -> source.write(b));
+    }
+
+    public static List<Source> readSources(FriendlyByteBuf buffer) {
+        return Wire.readList(buffer, MonitorBlockEntity.MAX_LINES, Source::read);
+    }
 
     @Nullable
     private final MonitorBlockEntity monitor;
     private final ContainerLevelAccess access;
-    private final List<Source> initialSources;
-    private final int capacity;
+    @Nullable
+    private List<Source> initialSources;
+    private int capacity;
 
     /** Konstruktor klienta. */
-    public MonitorMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
+    public MonitorMenu(int id, Inventory inventory) {
         super(ModMenus.MONITOR.get(), id, inventory, null);
         this.monitor = null;
         this.access = ContainerLevelAccess.NULL;
-        this.initialSources = SOURCES_CODEC.decode(buffer);
-        this.capacity = buffer.readVarInt();
     }
 
     /**
@@ -50,9 +52,10 @@ public class MonitorMenu extends LinkedMenu {
         this.capacity = monitor.getCapacity();
     }
 
-    static void writeOpening(RegistryFriendlyByteBuf buffer, MonitorBlockEntity monitor) {
-        SOURCES_CODEC.encode(buffer, monitor.getSources());
-        buffer.writeVarInt(monitor.getCapacity());
+    /** Klient dostaje je osobnym pakietem zaraz po otwarciu okna. */
+    public void setInitial(List<Source> sources, int capacity) {
+        this.initialSources = sources;
+        this.capacity = capacity;
     }
 
     /** Ile wartości mieści ekran. */
@@ -60,7 +63,8 @@ public class MonitorMenu extends LinkedMenu {
         return capacity;
     }
 
-    /** Wartości wybrane w chwili otwarcia okna. */
+    /** Wartości wybrane w chwili otwarcia okna; null, dopóki klient ich nie dostanie. */
+    @Nullable
     public List<Source> getInitialSources() {
         return initialSources;
     }

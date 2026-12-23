@@ -4,31 +4,27 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import pl.geesio.patchbay.cabinet.CabinetBlock;
 import pl.geesio.patchbay.device.DeviceBlock;
+import pl.geesio.patchbay.platform.Platform;
+import pl.geesio.patchbay.platform.ToolItem;
 import pl.geesio.patchbay.registry.ModDataComponents;
 
-import java.util.List;
-
 /** Łącznik: klik w szafę wybiera ją, klik w urządzenie podłącza je lub odłącza. */
-public class LinkerItem extends Item {
+public class LinkerItem extends ToolItem {
     public LinkerItem(Properties props) {
         super(props);
     }
 
     /** Przed blokiem, bo szafa sama reaguje na kliknięcie. */
     @Override
-    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
+    public InteractionResult useOnBlock(ItemStack stack, UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
@@ -37,20 +33,20 @@ public class LinkerItem extends Item {
         if (player == null || !player.mayBuild() || !(cabinet || block instanceof DeviceBlock)) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             String message = cabinet ? select(stack, level, pos) : toggle(stack, level, pos);
-            player.displayClientMessage(Component.translatable(message), true);
+            Platform.showMessage(player, Component.translatable(message));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return Platform.done(level);
     }
 
     private static String select(ItemStack stack, Level level, BlockPos pos) {
-        stack.set(ModDataComponents.SELECTED_CABINET, GlobalPos.of(level.dimension(), pos.immutable()));
+        ModDataComponents.setSelectedCabinet(stack, GlobalPos.of(level.dimension(), pos.immutable()));
         return "message.patchbay.cabinet_selected";
     }
 
     private static String toggle(ItemStack stack, Level level, BlockPos pos) {
-        GlobalPos selected = stack.get(ModDataComponents.SELECTED_CABINET);
+        GlobalPos selected = ModDataComponents.getSelectedCabinet(stack);
         if (selected == null) {
             return "message.patchbay.no_cabinet_selected";
         }
@@ -62,32 +58,30 @@ public class LinkerItem extends Item {
 
     /** Shift + klik w powietrze czyści wybór. */
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!player.isSecondaryUseActive() || !stack.has(ModDataComponents.SELECTED_CABINET)) {
-            return InteractionResultHolder.pass(stack);
+    protected boolean useInAir(ItemStack stack, Level level, Player player) {
+        if (!player.isSecondaryUseActive() || ModDataComponents.getSelectedCabinet(stack) == null) {
+            return false;
         }
-        if (!level.isClientSide) {
-            stack.remove(ModDataComponents.SELECTED_CABINET);
-            player.displayClientMessage(Component.translatable("message.patchbay.selection_cleared"), true);
+        if (!level.isClientSide()) {
+            ModDataComponents.setSelectedCabinet(stack, null);
+            Platform.showMessage(player, Component.translatable("message.patchbay.selection_cleared"));
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return true;
     }
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return stack.has(ModDataComponents.SELECTED_CABINET) || super.isFoil(stack);
+        return ModDataComponents.getSelectedCabinet(stack) != null || super.isFoil(stack);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        GlobalPos selected = stack.get(ModDataComponents.SELECTED_CABINET);
+    protected Component hint(ItemStack stack) {
+        GlobalPos selected = ModDataComponents.getSelectedCabinet(stack);
         if (selected == null) {
-            tooltip.add(Component.translatable("tooltip.patchbay.linker.empty").withStyle(ChatFormatting.GRAY));
-        } else {
-            BlockPos pos = selected.pos();
-            tooltip.add(Component.translatable("tooltip.patchbay.linker.selected", pos.getX(), pos.getY(), pos.getZ())
-                    .withStyle(ChatFormatting.GRAY));
+            return Component.translatable("tooltip.patchbay.linker.empty").withStyle(ChatFormatting.GRAY);
         }
+        BlockPos pos = selected.pos();
+        return Component.translatable("tooltip.patchbay.linker.selected", pos.getX(), pos.getY(), pos.getZ())
+                .withStyle(ChatFormatting.GRAY);
     }
 }

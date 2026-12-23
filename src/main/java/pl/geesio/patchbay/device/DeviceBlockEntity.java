@@ -1,17 +1,18 @@
 package pl.geesio.patchbay.device;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import pl.geesio.patchbay.link.Links;
+import pl.geesio.patchbay.platform.SavedBlockEntity;
 import pl.geesio.patchbay.registry.ModBlockEntities;
 
+import com.mojang.serialization.Codec;
+
 /** Pamięta szafę, do której urządzenie jest podłączone (najwyżej jedną). */
-public class DeviceBlockEntity extends BlockEntity {
+public class DeviceBlockEntity extends SavedBlockEntity {
     private static final String TAG_CABINET = "cabinet";
 
     @Nullable
@@ -36,16 +37,19 @@ public class DeviceBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    public void onBroken(Level level, BlockPos pos, BlockState state) {
+        Links.unlinkDevice(level, pos);
+    }
+
+    @Override
+    protected void save(Writer data, boolean forClient) {
         if (cabinet != null) {
-            tag.putLong(TAG_CABINET, cabinet.asLong());
+            data.put(TAG_CABINET, Codec.LONG, cabinet.asLong());
         }
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        cabinet = tag.contains(TAG_CABINET, Tag.TAG_LONG) ? BlockPos.of(tag.getLong(TAG_CABINET)) : null;
+    protected void load(Reader data) {
+        cabinet = data.get(TAG_CABINET, Codec.LONG).map(BlockPos::of).orElse(null);
     }
 }

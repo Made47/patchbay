@@ -1,44 +1,38 @@
 package pl.geesio.patchbay.registry;
 
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.cabinet.CabinetBlock;
 import pl.geesio.patchbay.device.MonitorBlock;
 import pl.geesio.patchbay.device.ProbeBlock;
 import pl.geesio.patchbay.device.RelayBlock;
+import pl.geesio.patchbay.platform.Registrar;
+//? if >=26.4
+/*import net.minecraft.world.level.block.sounds.BlockSoundSets;*/
+//? if <26.4
+import net.minecraft.world.level.block.SoundType;
+
+import java.util.function.Supplier;
 
 public final class ModBlocks {
     private ModBlocks() {}
 
-    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Patchbay.MODID);
+    public static final Supplier<ProbeBlock> PROBE = Registrar.block("probe", ProbeBlock::new, ModBlocks::plate);
+    public static final Supplier<RelayBlock> RELAY = Registrar.block("relay", RelayBlock::new, ModBlocks::plate);
+    public static final Supplier<MonitorBlock> MONITOR = Registrar.block("monitor", MonitorBlock::new, ModBlocks::plate);
+    public static final Supplier<CabinetBlock> CABINET = Registrar.block("cabinet", CabinetBlock::new,
+            () -> metal().strength(2.0f, 6.0f));
 
-    /** Płytki na ściankach maszyn: odpadają razem z blokiem, na którym wiszą. */
-    private static BlockBehaviour.Properties plateProps() {
-        return BlockBehaviour.Properties.of()
-                .mapColor(MapColor.METAL)
-                .strength(0.5f)
-                .sound(SoundType.METAL)
-                .noOcclusion()
-                .pushReaction(PushReaction.DESTROY);
+    private static BlockBehaviour.Properties metal() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                .sound(/*? if >=26.4 {*//*BlockSoundSets.METAL*//*?} else {*/SoundType.METAL/*?}*/);
     }
 
-    public static final DeferredBlock<ProbeBlock> PROBE =
-            BLOCKS.register("probe", () -> new ProbeBlock(plateProps()));
+    /** Płytki na ściankach maszyn: odpadają razem z blokiem, na którym wiszą. */
+    private static BlockBehaviour.Properties plate() {
+        return metal().strength(0.5f).noOcclusion().pushReaction(PushReaction./*? if >=26.3 {*//*POPPED*//*?} else {*/DESTROY/*?}*/);
+    }
 
-    public static final DeferredBlock<RelayBlock> RELAY =
-            BLOCKS.register("relay", () -> new RelayBlock(plateProps()));
-
-    public static final DeferredBlock<MonitorBlock> MONITOR =
-            BLOCKS.register("monitor", () -> new MonitorBlock(plateProps()));
-
-    public static final DeferredBlock<CabinetBlock> CABINET =
-            BLOCKS.register("cabinet", () -> new CabinetBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
-                    .strength(2.0f, 6.0f)
-                    .sound(SoundType.METAL)));
+    public static void init() {}
 }

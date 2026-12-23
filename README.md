@@ -1,4 +1,4 @@
-# Patchbay (NeoForge 1.21.1)
+# Patchbay (NeoForge 1.20.1 – 26.4.1)
 
 *[Polska wersja: README.pl.md](README.pl.md)*
 
@@ -10,6 +10,19 @@ relays switch machines on and off. All code and art are original.
 
 > **Alpha.** Tested in single player with the mods listed under [Integrations](#integrations), not yet on a dedicated
 > multiplayer server. Back up your world first.
+
+## Versions
+| Minecraft | NeoForge | Integrations |
+|---|---|---|
+| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 21.1.268 | Create, Mekanism, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
+| 26.1.2 | 26.1.2.130 | AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
+| 26.3 | 26.3.0.119 | AE2, Jade, JEI, REI |
+| 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
+| 26.4.1 | 26.4.1.5-beta | AE2, Jade, JEI, REI |
+
+Take the jar with your Minecraft version in its name, and that NeoForge version or a newer one. The features are the same
+everywhere; an integration is missing where the other mod had no release for that Minecraft version.
 
 ## Content
 
@@ -54,9 +67,10 @@ Monitors placed next to each other on the same surface join into one screen when
 - Monitors placed before 0.1.0-alpha.3 join once you break one of them and place it again.
 
 ## Integrations
-All of them are optional. Patchbay works without any of these mods.
+All of them are optional. Patchbay works without any of these mods. The versions tested on other Minecraft versions are
+in `versions/*/gradle.properties`.
 
-| Mod | What it adds | Tested version |
+| Mod | What it adds | Tested on 1.21.1 |
 |---|---|---|
 | Create | speed and stress of a kinetic network | 6.0.11 |
 | Mekanism | chemicals and temperature | 10.7.20 |
@@ -87,7 +101,7 @@ The value list shows the 200 largest entries; the search box finds the rest.
 
 ### JEI, REI and EMI
 Drag an item or fluid from the list onto the value button in the rule editor, or onto the open value list in the rule
-editor or monitor.
+editor or monitor. Dragging does not work in REI 26.1.819 for Minecraft 26.1.2, also outside Patchbay; use JEI there.
 
 ### KubeJS
 ```js
@@ -125,16 +139,23 @@ in your mod constructor. An adapter that throws is logged and disabled until res
 - [x] Create adapter, first alpha
 - [x] Mekanism, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Joined monitors
+- [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 and 26.4.1
+- [ ] Fabric
 
 ## Building
-Requires **JDK 21**.
+Requires **JDK 25** to run Gradle; it downloads JDK 17 and 21 for older Minecraft versions by itself.
+`<version>` is one of `1.20.1-neoforge`, `1.21.1-neoforge`, `26.1.2-neoforge`, `26.3-neoforge`, `26.4-neoforge`, `26.4.1-neoforge`.
 
 | Command | Result |
 |---|---|
-| `./gradlew build` | jar in `build/libs/` |
-| `./gradlew runClient` | game with the mod |
-| `./gradlew runGameTestServer` | in-game tests |
-| `./gradlew runGameTestServer -Pwith=create,ae2` | tests with other mods: `create`, `mekanism`, `ae2`, `refinedstorage`, `kubejs`, `jade`, `jei`, `rei`, `emi` (also works with `runClient`) |
+| `./gradlew build` | jars for all versions in `versions/*/build/libs/` |
+| `./gradlew :<version>:build` | jar for one version |
+| `./gradlew :<version>:runClient` | game with the mod |
+| `./gradlew :<version>:runGameTestServer` | in-game tests |
+| `./gradlew :<version>:runGameTestServer -Pwith=all` | tests with every integrated mod except JEI, REI and EMI; `-Pwith=ae2,jei` picks them one by one (also works with `runClient`) |
 | `python3 tools/gen_assets.py` | regenerates assets and data (needs Pillow) |
 
-GitHub Actions builds and tests every push; the jar is under **Actions → (latest run) → Artifacts**.
+All versions share the code in `src/`; differences are marked with [Stonecutter](https://stonecutter.kikugie.dev/)
+comments (`//? if >=26.1 {`), and versions of the game and other mods are in `versions/*/gradle.properties`.
+
+GitHub Actions builds and tests every push; the jars are under **Actions → (latest run) → Artifacts**.

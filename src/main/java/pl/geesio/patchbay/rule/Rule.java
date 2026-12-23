@@ -2,13 +2,12 @@ package pl.geesio.patchbay.rule;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.StringRepresentable;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
+import pl.geesio.patchbay.platform.Wire;
 import pl.geesio.patchbay.probe.Source;
 
 import java.util.List;
@@ -54,8 +53,31 @@ public record Rule(boolean enabled, BlockPos probe, Metric metric, Comparison co
             Codec.BOOL.fieldOf("turn_on").forGetter(Rule::turnOn)
     ).apply(i, Rule::new));
 
-    public static final StreamCodec<ByteBuf, List<Rule>> LIST_STREAM_CODEC =
-            ByteBufCodecs.fromCodec(CODEC).apply(ByteBufCodecs.list(CabinetBlockEntity.MAX_RULES));
+    public static void writeList(FriendlyByteBuf buffer, List<Rule> rules) {
+        Wire.writeList(buffer, rules, (b, rule) -> rule.write(b));
+    }
+
+    public static List<Rule> readList(FriendlyByteBuf buffer) {
+        return Wire.readList(buffer, CabinetBlockEntity.MAX_RULES, Rule::read);
+    }
+
+    private void write(FriendlyByteBuf buffer) {
+        buffer.writeBoolean(enabled);
+        source().write(buffer);
+        buffer.writeEnum(comparison);
+        buffer.writeEnum(unit);
+        buffer.writeDouble(threshold);
+        buffer.writeDouble(stop);
+        buffer.writeBlockPos(relay);
+        buffer.writeBoolean(turnOn);
+    }
+
+    private static Rule read(FriendlyByteBuf buffer) {
+        boolean enabled = buffer.readBoolean();
+        Source source = Source.read(buffer);
+        return new Rule(enabled, source.probe(), source.metric(), buffer.readEnum(Comparison.class), buffer.readEnum(Unit.class),
+                buffer.readDouble(), buffer.readDouble(), buffer.readBlockPos(), buffer.readBoolean());
+    }
 
     public Rule {
         probe = probe.immutable();

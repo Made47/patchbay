@@ -1,36 +1,49 @@
 package pl.geesio.patchbay.network;
 
-import io.netty.buffer.ByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.cabinet.LinkedMenu;
+import pl.geesio.patchbay.platform.Message;
+import pl.geesio.patchbay.platform.Wire;
 
 import java.util.List;
 import java.util.Optional;
 
 /** Serwer -> klient: wartości, które sonda teraz widzi. */
-public record ProbeMetricsPayload(int containerId, BlockPos probe, List<Entry> entries) implements CustomPacketPayload {
-    public static final Type<ProbeMetricsPayload> TYPE = new Type<>(Patchbay.id("probe_metrics"));
-
+public record ProbeMetricsPayload(int containerId, BlockPos probe, List<Entry> entries) implements Message {
     public record Entry(Metric metric, Optional<Double> amount) {
-        public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
-                Metric.STREAM_CODEC, Entry::metric,
-                ByteBufCodecs.optional(ByteBufCodecs.DOUBLE), Entry::amount,
-                Entry::new);
+        static Entry read(FriendlyByteBuf buffer) {
+            return new Entry(Metric.read(buffer), buffer.readBoolean() ? Optional.of(buffer.readDouble()) : Optional.empty());
+        }
+
+        void write(FriendlyByteBuf buffer) {
+            metric.write(buffer);
+            buffer.writeBoolean(amount.isPresent());
+            amount.ifPresent(buffer::writeDouble);
+        }
     }
 
-    public static final StreamCodec<ByteBuf, ProbeMetricsPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, ProbeMetricsPayload::containerId,
-            BlockPos.STREAM_CODEC, ProbeMetricsPayload::probe,
-            Entry.STREAM_CODEC.apply(ByteBufCodecs.list(LinkedMenu.MAX_METRICS)), ProbeMetricsPayload::entries,
-            ProbeMetricsPayload::new);
+    static ProbeMetricsPayload read(FriendlyByteBuf buffer) {
+        return new ProbeMetricsPayload(buffer.readVarInt(), buffer.readBlockPos(),
+                Wire.readList(buffer, LinkedMenu.MAX_METRICS, Entry::read));
+    }
 
     @Override
-    public Type<ProbeMetricsPayload> type() {
-        return TYPE;
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeVarInt(containerId);
+        buffer.writeBlockPos(probe);
+        Wire.writeList(buffer, entries, (b, entry) -> entry.write(b));
+    }
+
+    @Override
+    public boolean toServer() {
+        return false;
+    }
+
+    @Override
+    public void handle(Player player) {
+        ModNetwork.withMenu(player, LinkedMenu.class, containerId, menu -> menu.setMetrics(this));
     }
 }

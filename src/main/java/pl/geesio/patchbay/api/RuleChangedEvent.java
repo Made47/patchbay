@@ -2,15 +2,24 @@ package pl.geesio.patchbay.api;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.bus.api.Event;
 import pl.geesio.patchbay.rule.Rule;
 import pl.geesio.patchbay.rule.RuleStatus;
+//? if neoforge {
+import net.neoforged.bus.api.Event;
+import net.neoforged.neoforge.common.NeoForge;
+//?}
+//? if forge {
+/*import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.Event;
+*///?}
+
+import java.util.function.Consumer;
 
 /**
  * Reguła szafy zmieniła stan, np. zaczęła działać albo straciła dane. Tylko na serwerze, na głównej szynie zdarzeń.
  * Nie dotyczy pierwszego liczenia po wczytaniu świata ani po zmianie reguł.
  */
-public class RuleChangedEvent extends Event {
+public class RuleChangedEvent /*? if !fabric {*/extends Event /*?}*/{
     private final ServerLevel level;
     private final BlockPos cabinet;
     private final int index;
@@ -26,6 +35,22 @@ public class RuleChangedEvent extends Event {
         this.rule = rule;
         this.oldState = oldState;
         this.status = status;
+    }
+
+    /** To samo co słuchacz na szynie zdarzeń, ale niezależnie od loadera. */
+    public static void listen(Consumer<RuleChangedEvent> listener) {
+        //? if neoforge
+        NeoForge.EVENT_BUS.addListener(RuleChangedEvent.class, listener);
+        //? if forge
+        /*MinecraftForge.EVENT_BUS.addListener(listener);*/
+    }
+
+    /** Używa tego szafa; inne mody tylko odbierają zdarzenie. */
+    public static void post(RuleChangedEvent event) {
+        //? if neoforge
+        NeoForge.EVENT_BUS.post(event);
+        //? if forge
+        /*MinecraftForge.EVENT_BUS.post(event);*/
     }
 
     public ServerLevel getLevel() {

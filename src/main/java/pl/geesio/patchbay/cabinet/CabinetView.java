@@ -1,13 +1,11 @@
 package pl.geesio.patchbay.cabinet;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Nullable;
+import pl.geesio.patchbay.platform.Wire;
 import pl.geesio.patchbay.rule.Rule;
 import pl.geesio.patchbay.rule.RuleStatus;
 
@@ -23,23 +21,32 @@ public record CabinetView(int revision, List<Device> devices, List<Rule> rules, 
 
     /** @param block sonda, przekaźnik albo monitor; powietrze, gdy chunk nie jest załadowany (tak samo machine) */
     public record Device(BlockPos pos, Block block, Block machine) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, Device> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Device::pos,
-                ByteBufCodecs.registry(Registries.BLOCK), Device::block,
-                ByteBufCodecs.registry(Registries.BLOCK), Device::machine,
-                Device::new);
+        static Device read(FriendlyByteBuf buffer) {
+            return new Device(buffer.readBlockPos(), Wire.readBlock(buffer), Wire.readBlock(buffer));
+        }
+
+        void write(FriendlyByteBuf buffer) {
+            buffer.writeBlockPos(pos);
+            Wire.writeBlock(buffer, block);
+            Wire.writeBlock(buffer, machine);
+        }
 
         static Device unloaded(BlockPos pos) {
             return new Device(pos, Blocks.AIR, Blocks.AIR);
         }
     }
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, CabinetView> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, CabinetView::revision,
-            Device.STREAM_CODEC.apply(ByteBufCodecs.list(CabinetBlockEntity.MAX_DEVICES)), CabinetView::devices,
-            Rule.LIST_STREAM_CODEC, CabinetView::rules,
-            RuleStatus.STREAM_CODEC.apply(ByteBufCodecs.list(CabinetBlockEntity.MAX_RULES)), CabinetView::statuses,
-            CabinetView::new);
+    public static CabinetView read(FriendlyByteBuf buffer) {
+        return new CabinetView(buffer.readVarInt(), Wire.readList(buffer, CabinetBlockEntity.MAX_DEVICES, Device::read),
+                Rule.readList(buffer), Wire.readList(buffer, CabinetBlockEntity.MAX_RULES, RuleStatus::read));
+    }
+
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeVarInt(revision);
+        Wire.writeList(buffer, devices, (b, device) -> device.write(b));
+        Rule.writeList(buffer, rules);
+        Wire.writeList(buffer, statuses, (b, status) -> status.write(b));
+    }
 
     @Nullable
     public Device device(BlockPos pos) {

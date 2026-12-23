@@ -60,10 +60,10 @@ final class MeNetworkAdapter extends NetworkAdapter<IGrid> {
     @Override
     protected void contents(IGrid grid, ObjLongConsumer<Object> output) {
         for (var entry : grid.getStorageService().getCachedInventory()) {
-            switch (entry.getKey()) {
-                case AEItemKey item -> output.accept(item.getItem(), entry.getLongValue());
-                case AEFluidKey fluid -> output.accept(fluid.getFluid(), entry.getLongValue());
-                default -> { }
+            if (entry.getKey() instanceof AEItemKey item) {
+                output.accept(item.getItem(), entry.getLongValue());
+            } else if (entry.getKey() instanceof AEFluidKey fluid) {
+                output.accept(fluid.getFluid(), entry.getLongValue());
             }
         }
     }

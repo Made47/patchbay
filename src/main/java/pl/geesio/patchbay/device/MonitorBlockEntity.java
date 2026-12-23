@@ -3,22 +3,18 @@ package pl.geesio.patchbay.device;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.probe.Source;
 import pl.geesio.patchbay.registry.ModBlockEntities;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Monitor: wartości wybrane przez gracza i ostatnia treść ekranu, którą układa szafa.
@@ -32,7 +28,7 @@ public class MonitorBlockEntity extends DeviceBlockEntity {
     private static final String TAG_CONTENT = "content";
     private static final String TAG_SCREEN = "screen";
     private static final String TAG_SEPARATE = "separate_sides";
-    private static final Codec<List<Source>> SOURCES_CODEC = Source.CODEC.listOf(0, MAX_LINES);
+    private static final Codec<List<Source>> SOURCES_CODEC = Source.CODEC.listOf();
 
     /** Puste oznacza wartości z reguł szafy. */
     private List<Source> sources = List.of();
@@ -52,6 +48,20 @@ public class MonitorBlockEntity extends DeviceBlockEntity {
     public ScreenPart getScreen() {
         return screen;
     }
+
+    /** Miejsce zajęte przez ekran, którego rogiem jest ten monitor. */
+    public AABB getScreenBox() {
+        BlockPos end = ScreenPart.offset(worldPosition, getBlockState().getValue(DeviceBlock.FACING),
+                screen.width() - 1, screen.height() - 1);
+        return new AABB(worldPosition).minmax(new AABB(end));
+    }
+
+    //? if forge {
+    /*@Override
+    public AABB getRenderBoundingBox() {
+        return getScreenBox();
+    }
+    *///?}
 
     void setScreen(ScreenPart newScreen) {
         if (!newScreen.equals(screen)) {
@@ -112,44 +122,37 @@ public class MonitorBlockEntity extends DeviceBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!sources.isEmpty()) {
-            tag.put(TAG_SOURCES, SOURCES_CODEC.encodeStart(NbtOps.INSTANCE, sources).getOrThrow());
-        }
-        if (!screen.equals(ScreenPart.SINGLE)) {
-            tag.put(TAG_SCREEN, ScreenPart.CODEC.encodeStart(NbtOps.INSTANCE, screen).getOrThrow());
-        }
-        if (!separateSides.isEmpty()) {
-            tag.putIntArray(TAG_SEPARATE, separateSides.stream().map(Direction::get3DDataValue).sorted().toList());
-        }
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        sources = tag.contains(TAG_SOURCES)
-                ? SOURCES_CODEC.parse(NbtOps.INSTANCE, tag.get(TAG_SOURCES)).result().orElse(List.of()) : List.of();
-        content = tag.contains(TAG_CONTENT)
-                ? MonitorContent.CODEC.parse(NbtOps.INSTANCE, tag.get(TAG_CONTENT)).result().orElse(MonitorContent.EMPTY)
-                : MonitorContent.EMPTY;
-        screen = tag.contains(TAG_SCREEN)
-                ? ScreenPart.CODEC.parse(NbtOps.INSTANCE, tag.get(TAG_SCREEN)).result().orElse(ScreenPart.SINGLE)
-                : ScreenPart.SINGLE;
-        separateSides = Arrays.stream(tag.getIntArray(TAG_SEPARATE)).mapToObj(Direction::from3DDataValue)
-                .collect(Collectors.toUnmodifiableSet());
+    public void onBroken(Level level, BlockPos pos, BlockState state) {
+        MonitorWall.remove(level, pos, state);
+        super.onBroken(level, pos, state);
     }
 
     /** Treść ekranu trafia tylko do klienta; po wczytaniu świata szafa ułoży ją od nowa. */
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = saveWithoutMetadata(registries);
-        tag.put(TAG_CONTENT, MonitorContent.CODEC.encodeStart(NbtOps.INSTANCE, content).getOrThrow());
-        return tag;
+    protected void save(Writer data, boolean forClient) {
+        super.save(data, forClient);
+        if (!sources.isEmpty()) {
+            data.put(TAG_SOURCES, SOURCES_CODEC, sources);
+        }
+        if (!screen.equals(ScreenPart.SINGLE)) {
+            data.put(TAG_SCREEN, ScreenPart.CODEC, screen);
+        }
+        if (!separateSides.isEmpty()) {
+            data.put(TAG_SEPARATE, Codec.INT_STREAM, separateSides.stream().mapToInt(Direction::get3DDataValue).sorted());
+        }
+        if (forClient) {
+            data.put(TAG_CONTENT, MonitorContent.CODEC, content);
+        }
     }
 
     @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+    protected void load(Reader data) {
+        super.load(data);
+        sources = data.get(TAG_SOURCES, SOURCES_CODEC).map(list -> List.copyOf(list.subList(0, Math.min(MAX_LINES, list.size()))))
+                .orElse(List.of());
+        content = data.get(TAG_CONTENT, MonitorContent.CODEC).orElse(MonitorContent.EMPTY);
+        screen = data.get(TAG_SCREEN, ScreenPart.CODEC).orElse(ScreenPart.SINGLE);
+        separateSides = data.get(TAG_SEPARATE, Codec.INT_STREAM).orElse(IntStream.empty()).mapToObj(Direction::from3DDataValue)
+                .collect(Collectors.toUnmodifiableSet());
     }
 }

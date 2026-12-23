@@ -2,7 +2,10 @@ package pl.geesio.patchbay.compat.viewer;
 
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
+//? if neoforge
 import net.neoforged.neoforge.fluids.FluidStack;
+//? if forge
+/*import net.minecraftforge.fluids.FluidStack;*/
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.client.LinkedScreen;
 
@@ -27,10 +30,9 @@ final class DropTargets {
 
     /** Składniki innych modów trafiają do adapterów bez zmian. */
     private static Object content(Object ingredient) {
-        return switch (ingredient) {
-            case ItemStack stack -> stack.getItem();
-            case FluidStack stack -> stack.getFluid();
-            default -> ingredient;
-        };
+        if (ingredient instanceof ItemStack stack) {
+            return stack.getItem();
+        }
+        return ingredient instanceof FluidStack fluid ? fluid.getFluid() : ingredient;
     }
 }

@@ -3,7 +3,6 @@ package pl.geesio.patchbay.probe;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.capabilities.BlockCapability;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Metric;
@@ -14,15 +13,17 @@ import pl.geesio.patchbay.api.Reading;
 import java.util.List;
 import java.util.Set;
 
-/** Adapter standardowego API NeoForge: działa z każdym modem, który je udostępnia na ściance z sondą. */
+/** Adapter jednego rodzaju zawartości: działa z każdym modem, który udostępnia ją na ściance z sondą. */
 public abstract class CapabilityAdapter<T> implements ProbeAdapter {
     private final ResourceLocation id;
-    private final BlockCapability<T, Direction> capability;
 
-    protected CapabilityAdapter(String name, BlockCapability<T, Direction> capability) {
+    protected CapabilityAdapter(String name) {
         this.id = Patchbay.id(name);
-        this.capability = capability;
     }
+
+    /** Zawartość maszyny z danej strony albo null, jeśli maszyna jej nie udostępnia. */
+    @Nullable
+    protected abstract T find(ProbeContext context, @Nullable Direction side);
 
     protected abstract Set<String> keys(T handler);
 
@@ -61,12 +62,12 @@ public abstract class CapabilityAdapter<T> implements ProbeAdapter {
     /** Gdy ścianka z sondą jest zamknięta (np. w ustawieniach stron maszyny), wystarczy dostęp bez podanej strony. */
     @Nullable
     private T handler(ProbeContext context) {
-        T handler = context.level().getCapability(capability, context.pos(), context.side());
+        T handler = find(context, context.side());
         if (handler != null) {
             return handler;
         }
         try {
-            return context.level().getCapability(capability, context.pos(), null);
+            return find(context, null);
         } catch (RuntimeException e) {
             return null; // mod nie obsługuje braku strony; to nie powód, żeby wyłączyć cały adapter
         }

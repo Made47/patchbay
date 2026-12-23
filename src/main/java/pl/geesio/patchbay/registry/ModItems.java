@@ -1,22 +1,19 @@
 package pl.geesio.patchbay.registry;
 
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.link.LinkerItem;
+import pl.geesio.patchbay.platform.Registrar;
+
+import java.util.function.Supplier;
 
 public final class ModItems {
     private ModItems() {}
 
-    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Patchbay.MODID);
+    public static final Supplier<BlockItem> CABINET = Registrar.blockItem("cabinet", ModBlocks.CABINET);
+    public static final Supplier<BlockItem> PROBE = Registrar.blockItem("probe", ModBlocks.PROBE);
+    public static final Supplier<BlockItem> RELAY = Registrar.blockItem("relay", ModBlocks.RELAY);
+    public static final Supplier<BlockItem> MONITOR = Registrar.blockItem("monitor", ModBlocks.MONITOR);
+    public static final Supplier<LinkerItem> LINKER = Registrar.item("linker", props -> new LinkerItem(props.stacksTo(1)));
 
-    public static final DeferredItem<BlockItem> CABINET = ITEMS.registerSimpleBlockItem(ModBlocks.CABINET);
-    public static final DeferredItem<BlockItem> PROBE = ITEMS.registerSimpleBlockItem(ModBlocks.PROBE);
-    public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
-    public static final DeferredItem<BlockItem> MONITOR = ITEMS.registerSimpleBlockItem(ModBlocks.MONITOR);
-
-    public static final DeferredItem<LinkerItem> LINKER =
-            ITEMS.register("linker", () -> new LinkerItem(new Item.Properties().stacksTo(1)));
+    public static void init() {}
 }

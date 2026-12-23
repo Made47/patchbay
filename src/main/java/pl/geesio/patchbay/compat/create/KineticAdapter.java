@@ -68,7 +68,7 @@ final class KineticAdapter implements ProbeAdapter {
     @Override
     public ItemStack icon(Metric metric) {
         String item = metric.equals(STRESS) ? "stressometer" : "speedometer";
-        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("create", item)));
+        return BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse("create:" + item)).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
     @Nullable

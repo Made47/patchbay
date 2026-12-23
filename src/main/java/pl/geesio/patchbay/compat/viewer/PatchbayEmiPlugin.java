@@ -54,7 +54,7 @@ public class PatchbayEmiPlugin implements EmiPlugin {
         @Nullable
         private static Object key(EmiIngredient ingredient) {
             List<EmiStack> stacks = ingredient.getEmiStacks();
-            return stacks.isEmpty() || stacks.getFirst().isEmpty() ? null : stacks.getFirst().getKey();
+            return stacks.isEmpty() || stacks.get(0).isEmpty() ? null : stacks.get(0).getKey();
         }
     }
 }

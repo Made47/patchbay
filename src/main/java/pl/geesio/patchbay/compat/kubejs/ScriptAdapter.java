@@ -1,7 +1,10 @@
 package pl.geesio.patchbay.compat.kubejs;
 
 import dev.latvian.mods.kubejs.core.LevelKJS;
+//? if >=1.20.5
 import dev.latvian.mods.kubejs.level.LevelBlock;
+//? if <1.20.5
+/*import dev.latvian.mods.kubejs.level.BlockContainerJS;*/
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +26,7 @@ public class ScriptAdapter implements ProbeAdapter {
     @FunctionalInterface
     public interface Reader {
         @Nullable
-        Object read(LevelBlock block);
+        Object read(/*? if >=1.20.5 {*/LevelBlock/*?} else {*//*BlockContainerJS*//*?}*/ block);
     }
 
     private record Entry(Component name, Reader reader) {}
@@ -68,15 +71,18 @@ public class ScriptAdapter implements ProbeAdapter {
             return new Reading.Unavailable(Component.translatable("status.patchbay.unknown_metric", metric.key()));
         }
         Object result = entry.reader().read(((LevelKJS) context.level()).kjs$getBlock(context.pos()));
-        return switch (result) {
-            case null -> new Reading.Unavailable(Component.translatable("status.patchbay.script_no_data"));
-            case Number amount -> new Reading.Value(amount.doubleValue(), 0);
-            case List<?> pair when pair.size() == 2 && pair.get(0) instanceof Number amount
-                    && pair.get(1) instanceof Number capacity ->
-                    new Reading.Value(amount.doubleValue(), capacity.doubleValue());
-            default -> throw new IllegalArgumentException("Funkcja wartości " + metric.key()
-                    + " ma zwrócić liczbę, [ilość, pojemność] albo null, a zwróciła " + result);
-        };
+        if (result == null) {
+            return new Reading.Unavailable(Component.translatable("status.patchbay.script_no_data"));
+        }
+        if (result instanceof Number amount) {
+            return new Reading.Value(amount.doubleValue(), 0);
+        }
+        if (result instanceof List<?> pair && pair.size() == 2 && pair.get(0) instanceof Number amount
+                && pair.get(1) instanceof Number capacity) {
+            return new Reading.Value(amount.doubleValue(), capacity.doubleValue());
+        }
+        throw new IllegalArgumentException("Funkcja wartości " + metric.key()
+                + " ma zwrócić liczbę, [ilość, pojemność] albo null, a zwróciła " + result);
     }
 
     @Override

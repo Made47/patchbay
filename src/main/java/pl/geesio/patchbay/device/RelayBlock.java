@@ -1,20 +1,19 @@
 package pl.geesio.patchbay.device;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
+import pl.geesio.patchbay.platform.MachineBlock;
+
 /** Przekaźnik - podaje sygnał redstone maszynie, na której wisi. */
 public class RelayBlock extends DeviceBlock {
-    public static final MapCodec<RelayBlock> CODEC = simpleCodec(RelayBlock::new);
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
     public RelayBlock(Properties props) {
@@ -23,8 +22,8 @@ public class RelayBlock extends DeviceBlock {
     }
 
     @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
+    protected MachineBlock create(Properties props) {
+        return new RelayBlock(props);
     }
 
     @Override
@@ -42,7 +41,7 @@ public class RelayBlock extends DeviceBlock {
     }
 
     @Override
-    protected boolean isSignalSource(BlockState state) {
+    public boolean isSignalSource(BlockState state) {
         return true;
     }
 
@@ -51,7 +50,7 @@ public class RelayBlock extends DeviceBlock {
      * i włączał maszyny stojące obok.
      */
     @Override
-    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+    public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         return state.getValue(POWERED) && side == state.getValue(FACING) ? 15 : 0;
     }
 }

@@ -1,4 +1,4 @@
-# Patchbay (NeoForge 1.21.1)
+# Patchbay (NeoForge 1.20.1 – 26.4.1)
 
 *[English version: README.md](README.md)*
 
@@ -9,6 +9,19 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 
 > **Alfa.** Przetestowana w grze jednoosobowej z modami z sekcji [Integracje](#integracje), jeszcze nie na serwerze
 > dla wielu graczy. Przed użyciem zrób kopię świata.
+
+## Wersje
+| Minecraft | NeoForge | Integracje |
+|---|---|---|
+| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 21.1.268 | Create, Mekanism, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
+| 26.1.2 | 26.1.2.130 | AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
+| 26.3 | 26.3.0.119 | AE2, Jade, JEI, REI |
+| 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
+| 26.4.1 | 26.4.1.5-beta | AE2, Jade, JEI, REI |
+
+Pobierz jar z numerem swojej wersji Minecrafta w nazwie i użyj podanej wersji NeoForge lub nowszej. Funkcje są wszędzie
+te same; integracji brakuje tam, gdzie drugi mod nie miał wydania dla danej wersji Minecrafta.
 
 ## Zawartość
 
@@ -54,9 +67,10 @@ najwyżej 8 × 6 bloków.
 - Monitory postawione przed wersją 0.1.0-alpha.3 połączą się, gdy rozbijesz jeden z nich i postawisz go ponownie.
 
 ## Integracje
-Wszystkie są opcjonalne. Patchbay działa bez żadnego z tych modów.
+Wszystkie są opcjonalne. Patchbay działa bez żadnego z tych modów. Wersje testowane na innych wersjach Minecrafta są
+w `versions/*/gradle.properties`.
 
-| Mod | Co dodaje | Testowana wersja |
+| Mod | Co dodaje | Testowane na 1.21.1 |
 |---|---|---|
 | Create | prędkość i obciążenie sieci kinetycznej | 6.0.11 |
 | Mekanism | chemikalia i temperatura | 10.7.20 |
@@ -87,7 +101,8 @@ Lista wartości pokazuje 200 największych pozycji; resztę znajduje wyszukiwark
 
 ### JEI, REI i EMI
 Przeciągnij przedmiot lub płyn z listy na przycisk wartości w edytorze reguł albo na otwartą listę wartości
-w edytorze reguł lub monitorze.
+w edytorze reguł lub monitorze. W REI 26.1.819 dla Minecrafta 26.1.2 przeciąganie nie działa, także poza Patchbay;
+użyj tam JEI.
 
 ### KubeJS
 ```js
@@ -126,16 +141,23 @@ do restartu, a pozostałe działają dalej.
 - [x] Adapter Create i pierwsza alfa
 - [x] Mekanism, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Łączenie monitorów
+- [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 i 26.4.1
+- [ ] Fabric
 
 ## Budowanie
-Wymaga **JDK 21**.
+Do uruchomienia Gradle potrzebne jest **JDK 25**; JDK 17 i 21 dla starszych wersji Minecrafta Gradle pobiera sam.
+`<wersja>` to `1.20.1-neoforge`, `1.21.1-neoforge`, `26.1.2-neoforge`, `26.3-neoforge`, `26.4-neoforge` albo `26.4.1-neoforge`.
 
 | Polecenie | Efekt |
 |---|---|
-| `./gradlew build` | jar w `build/libs/` |
-| `./gradlew runClient` | gra z modem |
-| `./gradlew runGameTestServer` | testy w grze |
-| `./gradlew runGameTestServer -Pwith=create,ae2` | testy z innymi modami: `create`, `mekanism`, `ae2`, `refinedstorage`, `kubejs`, `jade`, `jei`, `rei`, `emi` (działa też z `runClient`) |
+| `./gradlew build` | jary wszystkich wersji w `versions/*/build/libs/` |
+| `./gradlew :<wersja>:build` | jar jednej wersji |
+| `./gradlew :<wersja>:runClient` | gra z modem |
+| `./gradlew :<wersja>:runGameTestServer` | testy w grze |
+| `./gradlew :<wersja>:runGameTestServer -Pwith=all` | testy ze wszystkimi integracjami poza JEI, REI i EMI; `-Pwith=ae2,jei` wybiera pojedyncze (działa też z `runClient`) |
 | `python3 tools/gen_assets.py` | ponowne wygenerowanie zasobów i danych (wymaga Pillow) |
 
-GitHub Actions buduje i testuje każdy push; jar jest w zakładce **Actions → (ostatni run) → Artifacts**.
+Wszystkie wersje mają wspólny kod w `src/`; różnice oznaczają komentarze [Stonecuttera](https://stonecutter.kikugie.dev/)
+(`//? if >=26.1 {`), a wersje gry i innych modów są w `versions/*/gradle.properties`.
+
+GitHub Actions buduje i testuje każdy push; jary są w zakładce **Actions → (ostatni run) → Artifacts**.

@@ -1,14 +1,11 @@
 package pl.geesio.patchbay.compat.mekanism;
 
-import mekanism.api.MekanismAPI;
-import mekanism.api.chemical.Chemical;
-import mekanism.api.chemical.ChemicalStack;
-import mekanism.api.chemical.IChemicalHandler;
-import mekanism.common.capabilities.Capabilities;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.api.Metric;
+import pl.geesio.patchbay.api.ProbeContext;
 import pl.geesio.patchbay.api.Reading;
 import pl.geesio.patchbay.probe.CapabilityAdapter;
 
@@ -17,21 +14,26 @@ import java.util.List;
 import java.util.Set;
 
 /** Chemikalia w mB: łącznie albo jednego rodzaju (klucz to id substancji). */
-final class ChemicalAdapter extends CapabilityAdapter<IChemicalHandler> {
+final class ChemicalAdapter extends CapabilityAdapter<List<Chemicals.Tank>> {
     private static final String TOTAL = "total";
 
     ChemicalAdapter() {
-        super("chemicals", Capabilities.CHEMICAL.block());
+        super("chemicals");
+    }
+
+    @Nullable
+    @Override
+    protected List<Chemicals.Tank> find(ProbeContext context, @Nullable Direction side) {
+        return Chemicals.tanks(context, side);
     }
 
     @Override
-    protected Set<String> keys(IChemicalHandler handler) {
+    protected Set<String> keys(List<Chemicals.Tank> tanks) {
         Set<String> keys = new LinkedHashSet<>();
         keys.add(TOTAL);
-        for (int tank = 0; tank < handler.getChemicalTanks(); tank++) {
-            ChemicalStack stack = handler.getChemicalInTank(tank);
-            if (!stack.isEmpty()) {
-                keys.add(MekanismAPI.CHEMICAL_REGISTRY.getKey(stack.getChemical()).toString());
+        for (Chemicals.Tank tank : tanks) {
+            if (tank.content() != null) {
+                keys.add(tank.content().toString());
             }
         }
         return keys;
@@ -39,28 +41,22 @@ final class ChemicalAdapter extends CapabilityAdapter<IChemicalHandler> {
 
     @Nullable
     @Override
-    public Reading.Value read(IChemicalHandler handler, String key) {
-        Chemical wanted = key.equals(TOTAL) ? null : chemical(key);
-        if (wanted == null && !key.equals(TOTAL)) {
+    public Reading.Value read(List<Chemicals.Tank> tanks, String key) {
+        boolean total = key.equals(TOTAL);
+        ResourceLocation wanted = total ? null : ResourceLocation.tryParse(key);
+        if (!total && (wanted == null || Chemicals.name(wanted) == null)) {
             return null;
         }
         // double, bo zbiorniki kreatywne mają pojemność bliską Long.MAX_VALUE
         double amount = 0;
         double capacity = 0;
-        for (int tank = 0; tank < handler.getChemicalTanks(); tank++) {
-            ChemicalStack stack = handler.getChemicalInTank(tank);
-            if (wanted == null || stack.is(wanted)) {
-                amount += stack.getAmount();
+        for (Chemicals.Tank tank : tanks) {
+            if (total || wanted.equals(tank.content())) {
+                amount += tank.amount();
             }
-            capacity += handler.getChemicalTankCapacity(tank);
+            capacity += tank.capacity();
         }
         return new Reading.Value(amount, capacity);
-    }
-
-    @Nullable
-    private static Chemical chemical(String key) {
-        ResourceLocation id = ResourceLocation.tryParse(key);
-        return id == null ? null : MekanismAPI.CHEMICAL_REGISTRY.getOptional(id).orElse(null);
     }
 
     @Override
@@ -68,25 +64,20 @@ final class ChemicalAdapter extends CapabilityAdapter<IChemicalHandler> {
         if (metric.key().equals(TOTAL)) {
             return Component.translatable("metric.patchbay.chemicals_total");
         }
-        Chemical chemical = chemical(metric.key());
-        return chemical == null ? super.name(metric) : chemical.getTextComponent();
+        ResourceLocation id = ResourceLocation.tryParse(metric.key());
+        Component name = id == null ? null : Chemicals.name(id);
+        return name == null ? super.name(metric) : name;
     }
 
     @Nullable
     @Override
     public Metric metricFor(Object content) {
-        return switch (content) {
-            case Chemical chemical -> metric(MekanismAPI.CHEMICAL_REGISTRY.getKey(chemical).toString());
-            case ChemicalStack stack when !stack.isEmpty() -> metricFor(stack.getChemical());
-            default -> null;
-        };
+        ResourceLocation id = Chemicals.id(content);
+        return id == null ? null : metric(id.toString());
     }
 
     @Override
     public List<Metric> knownMetrics() {
-        return MekanismAPI.CHEMICAL_REGISTRY.keySet().stream()
-                .filter(id -> !id.equals(MekanismAPI.EMPTY_CHEMICAL_KEY.location()))
-                .map(id -> metric(id.toString()))
-                .toList();
+        return Chemicals.all().map(id -> metric(id.toString())).toList();
     }
 }

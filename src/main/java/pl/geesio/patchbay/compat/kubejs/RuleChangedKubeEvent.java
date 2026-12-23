@@ -1,8 +1,14 @@
 package pl.geesio.patchbay.compat.kubejs;
 
 import dev.latvian.mods.kubejs.core.LevelKJS;
+//? if >=1.20.5
 import dev.latvian.mods.kubejs.level.KubeLevelEvent;
+//? if <1.20.5
+/*import dev.latvian.mods.kubejs.level.LevelEventJS;*/
+//? if >=1.20.5
 import dev.latvian.mods.kubejs.level.LevelBlock;
+//? if <1.20.5
+/*import dev.latvian.mods.kubejs.level.BlockContainerJS;*/
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -14,7 +20,7 @@ import pl.geesio.patchbay.rule.RuleStatus;
 import java.util.Locale;
 
 /** Zmiana stanu reguły w skryptach. Stany: disabled, idle, active, overridden, error. */
-public class RuleChangedKubeEvent implements KubeLevelEvent {
+public class RuleChangedKubeEvent /*? if >=1.20.5 {*/implements KubeLevelEvent/*?} else {*//*extends LevelEventJS*//*?}*/ {
     private final RuleChangedEvent event;
 
     RuleChangedKubeEvent(RuleChangedEvent event) {
@@ -27,7 +33,7 @@ public class RuleChangedKubeEvent implements KubeLevelEvent {
     }
 
     /** Szafa. */
-    public LevelBlock getBlock() {
+    public /*? if >=1.20.5 {*/LevelBlock/*?} else {*//*BlockContainerJS*//*?}*/ getBlock() {
         return ((LevelKJS) event.getLevel()).kjs$getBlock(event.getCabinet());
     }
 

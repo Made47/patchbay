@@ -59,19 +59,17 @@ public final class RuleEngine {
         if (!relays.contains(rule.relay())) {
             return RuleStatus.error("relay_missing");
         }
-        return switch (readings.get(rule.source())) {
-            case Reading.Unavailable unavailable -> RuleStatus.error(unavailable.reason());
-            case Reading.Value value -> {
-                double current = value.amount();
-                if (rule.unit() == Rule.Unit.PERCENT) {
-                    if (value.capacity() <= 0) {
-                        yield RuleStatus.error("no_capacity");
-                    }
-                    current = 100 * current / value.capacity();
-                }
-                yield new RuleStatus(rule.isMet(current, wasMet) ? RuleStatus.State.ACTIVE : RuleStatus.State.IDLE,
-                        current, null);
+        Reading reading = readings.get(rule.source());
+        if (!(reading instanceof Reading.Value value)) {
+            return RuleStatus.error(((Reading.Unavailable) reading).reason());
+        }
+        double current = value.amount();
+        if (rule.unit() == Rule.Unit.PERCENT) {
+            if (value.capacity() <= 0) {
+                return RuleStatus.error("no_capacity");
             }
-        };
+            current = 100 * current / value.capacity();
+        }
+        return new RuleStatus(rule.isMet(current, wasMet) ? RuleStatus.State.ACTIVE : RuleStatus.State.IDLE, current, null);
     }
 }

@@ -2,19 +2,14 @@ package pl.geesio.patchbay.gametest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 import pl.geesio.patchbay.device.DeviceBlock;
 import pl.geesio.patchbay.device.MonitorBlock;
@@ -31,9 +26,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+import static pl.geesio.patchbay.gametest.TestKit.entity;
+import static pl.geesio.patchbay.gametest.TestKit.equal;
+
 /** Testy łączenia monitorów. Ściana patrzy na północ, więc lewa strona ekranu ma większe x. */
-@GameTestHolder(Patchbay.MODID)
-@PrefixGameTestTemplate(false)
 public final class MonitorWallTests {
     private MonitorWallTests() {}
 
@@ -42,7 +38,7 @@ public final class MonitorWallTests {
     private static final BlockPos OTHER_CABINET = new BlockPos(5, 2, 1);
 
     /** Kolejność stawiania nie ma znaczenia, a niepełny prostokąt się nie łączy. */
-    @GameTest(template = "empty")
+    @ModTest
     public static void joinsIntoRectangle(GameTestHelper helper) {
         place(helper, 0, 0);
         place(helper, 1, 1);
@@ -58,17 +54,16 @@ public final class MonitorWallTests {
         var corner = helper.getBlockState(cell(0, 0));
         helper.assertTrue(corner.getValue(MonitorBlock.RIGHT) && corner.getValue(MonitorBlock.BOTTOM)
                 && !corner.getValue(MonitorBlock.LEFT) && !corner.getValue(MonitorBlock.TOP), "ramka rogu: " + corner);
-        helper.assertValueEqual(monitor(helper, 0, 0).getCapacity(), 16, "pojemność ekranu 2x2");
+        equal(helper, monitor(helper, 0, 0).getCapacity(), 16, "pojemność ekranu 2x2");
 
-        var registries = helper.getLevel().registryAccess();
         MonitorBlockEntity saved = monitor(helper, 1, 1);
         var copy = new MonitorBlockEntity(saved.getBlockPos(), saved.getBlockState());
-        copy.loadWithComponents(saved.saveWithoutMetadata(registries), registries);
-        helper.assertValueEqual(copy.getScreen(), saved.getScreen(), "miejsce po wczytaniu");
+        TestKit.copy(helper, saved, copy);
+        equal(helper, copy.getScreen(), saved.getScreen(), "miejsce po wczytaniu");
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void screenIsOneDevice(GameTestHelper helper) {
         CabinetBlockEntity cabinet = cabinet(helper, CABINET);
         place(helper, 1, 0);
@@ -81,18 +76,18 @@ public final class MonitorWallTests {
         place(helper, 0, 1);
 
         MonitorBlockEntity corner = monitor(helper, 0, 0);
-        helper.assertValueEqual(cabinet.getDevices(), Set.of(corner.getBlockPos()), "urządzenia szafy");
-        helper.assertValueEqual(corner.getSources(), sources, "wartości przeniesione do rogu");
+        equal(helper, cabinet.getDevices(), Set.of(corner.getBlockPos()), "urządzenia szafy");
+        equal(helper, corner.getSources(), sources, "wartości przeniesione do rogu");
         helper.assertTrue(old.getCabinet() == null && old.getSources().isEmpty(), "dawny róg nadal ma szafę lub wartości");
         cabinet.evaluate(helper.getLevel());
-        helper.assertValueEqual(corner.getContent().lines().size(), 6, "linie ekranu");
+        equal(helper, corner.getContent().lines().size(), 6, "linie ekranu");
 
         // kliknięcie dowolnej części otwiera ten sam ekran, a odległość liczy się od klikniętej
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player player = TestKit.player(helper);
         player.setPos(Vec3.atCenterOf(helper.absolutePos(cell(1, 1))).add(0, 0, -2));
         var menu = new MonitorMenu(1, player.getInventory(), corner, helper.absolutePos(cell(1, 1)), cabinet);
         helper.assertTrue(menu.saveSources(sources(3)), "zapis odrzucony");
-        helper.assertValueEqual(corner.getSources().size(), 3, "zapisane wartości");
+        equal(helper, corner.getSources().size(), 3, "zapisane wartości");
 
         toggle(helper, CABINET, 1, 1);
         helper.assertTrue(cabinet.getDevices().isEmpty(), "odłączenie przez inną część ekranu");
@@ -100,7 +95,7 @@ public final class MonitorWallTests {
     }
 
     /** Po rozbiciu rogu szafę i wszystkie wartości przejmuje największa część, a ponowne postawienie wszystko przywraca. */
-    @GameTest(template = "empty")
+    @ModTest
     public static void breakingSplitsScreen(GameTestHelper helper) {
         CabinetBlockEntity cabinet = cabinet(helper, CABINET);
         for (int i = 0; i < 6; i++) {
@@ -113,26 +108,26 @@ public final class MonitorWallTests {
         assertScreen(helper, 0, 1, ScreenPart.SINGLE);
         assertScreen(helper, 2, 1, new ScreenPart(1, 1, 2, 2));
         MonitorBlockEntity heir = monitor(helper, 1, 0);
-        helper.assertValueEqual(cabinet.getDevices(), Set.of(heir.getBlockPos()), "urządzenia po rozbiciu");
-        helper.assertValueEqual(heir.getSources().size(), 16, "wartości po rozbiciu");
+        equal(helper, cabinet.getDevices(), Set.of(heir.getBlockPos()), "urządzenia po rozbiciu");
+        equal(helper, heir.getSources().size(), 16, "wartości po rozbiciu");
         helper.assertFalse(helper.getBlockState(cell(1, 0)).getValue(MonitorBlock.LEFT), "brak ramki po rozbiciu");
 
         place(helper, 0, 0);
         assertScreen(helper, 2, 1, new ScreenPart(2, 1, 3, 2));
-        helper.assertValueEqual(cabinet.getDevices(), Set.of(monitor(helper, 0, 0).getBlockPos()), "urządzenia po naprawie");
-        helper.assertValueEqual(monitor(helper, 0, 0).getSources().size(), 16, "wartości po naprawie");
+        equal(helper, cabinet.getDevices(), Set.of(monitor(helper, 0, 0).getBlockPos()), "urządzenia po naprawie");
+        equal(helper, monitor(helper, 0, 0).getSources().size(), 16, "wartości po naprawie");
 
         // ekran mniejszy niż liczba wartości pokazuje początek, ale niczego nie gubi
         for (int i = 1; i < 6; i++) {
             helper.setBlock(cell(i % 3, i / 3), Blocks.AIR);
         }
         cabinet.evaluate(helper.getLevel());
-        helper.assertValueEqual(monitor(helper, 0, 0).getContent().lines().size(), 4, "linie małego ekranu");
-        helper.assertValueEqual(monitor(helper, 0, 0).getSources().size(), 16, "wartości małego ekranu");
+        equal(helper, monitor(helper, 0, 0).getContent().lines().size(), 4, "linie małego ekranu");
+        equal(helper, monitor(helper, 0, 0).getSources().size(), 16, "wartości małego ekranu");
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void keepsCabinetsApart(GameTestHelper helper) {
         CabinetBlockEntity first = cabinet(helper, CABINET);
         CabinetBlockEntity second = cabinet(helper, OTHER_CABINET);
@@ -141,14 +136,14 @@ public final class MonitorWallTests {
         toggle(helper, CABINET, 0, 0);
         toggle(helper, OTHER_CABINET, 2, 0);
         place(helper, 1, 0); // może dołączyć tylko do jednego z nich
-        helper.assertValueEqual(first.getDevices().size(), 1, "pierwsza szafa");
-        helper.assertValueEqual(second.getDevices().size(), 1, "druga szafa");
-        helper.assertValueEqual(monitor(helper, 1, 0).getScreen().width(), 2, "szerokość ekranu");
+        equal(helper, first.getDevices().size(), 1, "pierwsza szafa");
+        equal(helper, second.getDevices().size(), 1, "druga szafa");
+        equal(helper, monitor(helper, 1, 0).getScreen().width(), 2, "szerokość ekranu");
         helper.succeed();
     }
 
     /** Dwa ekrany obok siebie: pierwszy monitor drugiego ekranu gracz stawia ze wciśniętym Shift. */
-    @GameTest(template = "empty")
+    @ModTest
     public static void sneakingStartsNewScreen(GameTestHelper helper) {
         for (int i = 0; i < 4; i++) {
             placeByHand(helper, i % 2, i / 2, false);
@@ -179,7 +174,7 @@ public final class MonitorWallTests {
     private static void placeByHand(GameTestHelper helper, int column, int row, boolean sneaking) {
         BlockPos wall = cell(column, row).south();
         helper.setBlock(wall, Blocks.STONE);
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player player = TestKit.player(helper);
         player.setShiftKeyDown(sneaking);
         ItemStack stack = new ItemStack(ModBlocks.MONITOR.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -191,7 +186,7 @@ public final class MonitorWallTests {
 
     private static CabinetBlockEntity cabinet(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, ModBlocks.CABINET.get());
-        return helper.getBlockEntity(pos);
+        return entity(helper, pos, CabinetBlockEntity.class);
     }
 
     private static void toggle(GameTestHelper helper, BlockPos cabinet, int column, int row) {
@@ -199,11 +194,11 @@ public final class MonitorWallTests {
     }
 
     private static MonitorBlockEntity monitor(GameTestHelper helper, int column, int row) {
-        return helper.getBlockEntity(cell(column, row));
+        return entity(helper, cell(column, row), MonitorBlockEntity.class);
     }
 
     private static void assertScreen(GameTestHelper helper, int column, int row, ScreenPart expected) {
-        helper.assertValueEqual(monitor(helper, column, row).getScreen(), expected, "monitor " + column + ", " + row);
+        equal(helper, monitor(helper, column, row).getScreen(), expected, "monitor " + column + ", " + row);
     }
 
     private static List<Source> sources(int count) {

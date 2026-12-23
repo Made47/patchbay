@@ -1,10 +1,9 @@
 package pl.geesio.patchbay.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
@@ -14,7 +13,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.ProbeAdapter;
@@ -23,6 +21,9 @@ import pl.geesio.patchbay.cabinet.CabinetView;
 import pl.geesio.patchbay.cabinet.LinkedMenu;
 import pl.geesio.patchbay.network.ProbeMetricsPayload;
 import pl.geesio.patchbay.network.RequestMetricsPayload;
+import pl.geesio.patchbay.platform.Network;
+import pl.geesio.patchbay.platform.client.BaseScreen;
+import pl.geesio.patchbay.platform.client.Canvas;
 import pl.geesio.patchbay.registry.ModBlocks;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ import java.util.function.Supplier;
  * Wspólna część okien szafy i monitora: tło, teksty oraz wybór sondy, wartości i przekaźnika z wyszukiwarką.
  * Okno pokazuje albo swój główny widok (metody main), albo listę wyboru.
  */
-public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContainerScreen<M> {
+public abstract class LinkedScreen<M extends LinkedMenu> extends BaseScreen<M> {
     private record Option(ItemStack icon, Component label, Component detail, Runnable pick) {}
 
     /**
@@ -73,9 +74,7 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
     private ProbeMetricsPayload pickerMetrics;
 
     protected LinkedScreen(M menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 276;
-        imageHeight = 214;
+        super(menu, inventory, title, 276, 214);
     }
 
     // ---------- główny widok ----------
@@ -83,11 +82,11 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
     protected abstract void initMain();
 
     /** Współrzędne względem rogu okna. */
-    protected abstract void renderMain(GuiGraphics g);
+    protected abstract void renderMain(Canvas g);
 
-    protected void renderMainBg(GuiGraphics g, int mouseX, int mouseY) {}
+    protected void renderMainBg(Canvas g, int mouseX, int mouseY) {}
 
-    protected void renderMainTooltip(GuiGraphics g, int mouseX, int mouseY) {}
+    protected void renderMainTooltip(Canvas g, int mouseX, int mouseY) {}
 
     protected void mainTick() {}
 
@@ -135,7 +134,7 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
     protected final void requestMetrics(@Nullable BlockPos probe) {
         menu.setMetrics(null);
         if (probe != null) {
-            PacketDistributor.sendToServer(new RequestMetricsPayload(menu.containerId, probe));
+            Network.toServer(new RequestMetricsPayload(menu.containerId, probe));
         }
     }
 
@@ -218,7 +217,7 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
         List<Metric> candidates = visible.stream().map(Metric::adapter).distinct()
                 .map(adapter -> ProbeAdapters.metricFor(adapter, content)).filter(Objects::nonNull).toList();
         return candidates.stream().filter(visible::contains).findFirst()
-                .orElse(candidates.isEmpty() ? null : candidates.getFirst());
+                .orElse(candidates.isEmpty() ? null : candidates.get(0));
     }
 
     // ---------- przyciski ----------
@@ -239,17 +238,13 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
         if (picker.onDrop() != null) {
             acceptDrops(new Rect2i(leftPos, topPos, imageWidth, imageHeight), picker.onDrop());
         }
-        EditBox box = new EditBox(font, leftPos + MARGIN, topPos + TOP, imageWidth - 2 * MARGIN, 16,
-                Component.translatable("gui.patchbay.search"));
-        box.setHint(Component.translatable("gui.patchbay.search"));
-        box.setValue(search);
-        box.setResponder(text -> {
+        Component hint = Component.translatable("gui.patchbay.search");
+        searchBox = editBox(leftPos + MARGIN, topPos + TOP, imageWidth - 2 * MARGIN, 16, hint, hint, search, text -> true, text -> {
             search = text;
             optionScroll = 0;
             updateOptions(picker);
         });
-        searchBox = addRenderableWidget(box);
-        setInitialFocus(box);
+        setInitialFocus(searchBox);
         button(leftPos + MARGIN, topPos + imageHeight - 24, imageWidth - 2 * MARGIN, 18,
                 CommonComponents.GUI_BACK, picker.back());
         updateOptions(picker);
@@ -272,59 +267,56 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
     }
 
     @Override
-    public boolean keyPressed(int key, int scanCode, int modifiers) {
+    protected final Key onKey(int key) {
         if (key == InputConstants.KEY_ESCAPE) {
             if (picker != null) {
                 picker.back().run();
-                return true;
+                return Key.HANDLED;
             }
-            return mainBack() || super.keyPressed(key, scanCode, modifiers);
+            return mainBack() ? Key.HANDLED : Key.DEFAULT;
         }
-        if (getFocused() instanceof EditBox box && box.canConsumeInput() && key != InputConstants.KEY_TAB) {
-            if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
-                if (picker == null) {
-                    mainEnter();
-                } else if (!options.isEmpty()) {
-                    options.getFirst().pick().run();
-                }
-                return true;
-            }
-            box.keyPressed(key, scanCode, modifiers);
-            return true; // inaczej klawisz ekwipunku zamknąłby okno w trakcie pisania
+        if (!(getFocused() instanceof EditBox box) || !box.canConsumeInput() || key == InputConstants.KEY_TAB) {
+            return Key.DEFAULT;
         }
-        return super.keyPressed(key, scanCode, modifiers);
-    }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // sprawdzane przed kliknięciem, bo przycisk może przełączyć widok na listę leżącą pod kursorem
-        boolean onWidget = getChildAt(mouseX, mouseY).isPresent();
-        super.mouseClicked(mouseX, mouseY, button);
-        if (getFocused() != null && !children().contains(getFocused())) {
-            setFocused(searchBox); // kliknięty przycisk zniknął razem z poprzednim widokiem
-        }
-        if (!onWidget && button == 0) {
+        if (key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER) {
             if (picker == null) {
-                mainClicked(mouseX, mouseY);
-            } else {
-                int index = hoveredOption(mouseX, mouseY);
-                if (index >= 0) {
-                    options.get(index).pick().run();
-                }
+                mainEnter();
+            } else if (!options.isEmpty()) {
+                options.get(0).pick().run();
             }
+            return Key.HANDLED;
         }
-        return true;
+        return Key.TYPED;
+    }
+
+    @Nullable
+    @Override
+    protected final GuiEventListener defaultFocus() {
+        return searchBox;
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        int step = (int) -Math.signum(scrollY);
+    protected final void onClick(double mouseX, double mouseY, int button) {
+        if (button != 0) {
+            return;
+        }
+        if (picker == null) {
+            mainClicked(mouseX, mouseY);
+            return;
+        }
+        int index = hoveredOption(mouseX, mouseY);
+        if (index >= 0) {
+            options.get(index).pick().run();
+        }
+    }
+
+    @Override
+    protected final void onScroll(int step) {
         if (picker == null) {
             mainScrolled(step);
         } else {
             optionScroll = Mth.clamp(optionScroll + step, 0, Math.max(0, options.size() - OPTIONS_SHOWN));
         }
-        return true;
     }
 
     private int hoveredOption(double mouseX, double mouseY) {
@@ -346,15 +338,14 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
     // ---------- rysowanie ----------
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    protected final void drawTooltip(Canvas g, int mouseX, int mouseY) {
         if (picker == null) {
             renderMainTooltip(g, mouseX, mouseY);
         }
     }
 
     @Override
-    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+    protected final void drawBackground(Canvas g, int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
         g.fill(x, y, x + imageWidth, y + imageHeight, 0xFF1B1E24);
@@ -367,7 +358,7 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
     }
 
     @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+    protected final void drawContent(Canvas g, int mouseX, int mouseY) {
         if (picker == null) {
             renderMain(g);
         } else {
@@ -375,7 +366,7 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
         }
     }
 
-    private void renderPicker(GuiGraphics g, Picker picker, int mouseX, int mouseY) {
+    private void renderPicker(Canvas g, Picker picker, int mouseX, int mouseY) {
         text(g, picker.title(), MARGIN, 7, imageWidth - 2 * MARGIN, TEXT);
         if (options.isEmpty()) {
             centered(g, search.isBlank() ? picker.empty() : Component.translatable("gui.patchbay.nothing_found"),
@@ -389,15 +380,15 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
             Option option = options.get(index);
             int y = TOP + 20 + row * OPTION_HEIGHT;
             g.fill(MARGIN, y, right, y + OPTION_HEIGHT - 1, index == hovered ? 0xFFE4E4E4 : 0xFFD6D6D6);
-            g.renderItem(option.icon(), MARGIN + 2, y);
+            g.item(option.icon(), MARGIN + 2, y);
             int detailWidth = font.width(option.detail());
             text(g, option.label(), MARGIN + 22, y + 5, right - MARGIN - 32 - detailWidth, TEXT);
-            g.drawString(font, option.detail(), right - 4 - detailWidth, y + 5, TEXT_LIGHT, false);
+            g.text(option.detail(), right - 4 - detailWidth, y + 5, TEXT_LIGHT);
         }
         scrollbar(g, TOP + 20, OPTIONS_SHOWN * OPTION_HEIGHT - 1, OPTIONS_SHOWN, optionScroll, options.size());
     }
 
-    protected final void scrollbar(GuiGraphics g, int top, int height, int shownRows, int scroll, int size) {
+    protected final void scrollbar(Canvas g, int top, int height, int shownRows, int scroll, int size) {
         if (size <= shownRows) {
             return;
         }
@@ -409,14 +400,14 @@ public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContain
     }
 
     /** Tekst przycięty wielokropkiem do podanej szerokości. */
-    protected final void text(GuiGraphics g, Component text, int x, int y, int width, int color) {
-        g.drawString(font, RuleText.fit(font, text, width), x, y, color, false);
+    protected final void text(Canvas g, Component text, int x, int y, int width, int color) {
+        g.text(RuleText.fit(font, text, width), x, y, color);
     }
 
-    protected final void centered(GuiGraphics g, Component text, int y, int color) {
+    protected final void centered(Canvas g, Component text, int y, int color) {
         var lines = font.split(text, imageWidth - 4 * MARGIN);
         for (int i = 0; i < lines.size(); i++) {
-            g.drawString(font, lines.get(i), (imageWidth - font.width(lines.get(i))) / 2, y + i * 10, color, false);
+            g.text(lines.get(i), (imageWidth - font.width(lines.get(i))) / 2, y + i * 10, color);
         }
     }
 }

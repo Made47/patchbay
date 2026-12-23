@@ -1,16 +1,17 @@
 package pl.geesio.patchbay.probe;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.api.Metric;
+import pl.geesio.patchbay.api.ProbeContext;
 import pl.geesio.patchbay.api.Reading;
+import pl.geesio.patchbay.platform.Storages;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,22 +19,29 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /** Przedmioty: łącznie ({@link #TOTAL}) albo jednego rodzaju (klucz to id przedmiotu). */
-public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
+public final class ItemAdapter extends CapabilityAdapter<List<Storages.ItemSlot>> {
     public static final String TOTAL = "total";
+    private static final int DEFAULT_STACK = 64;
+    private static final int MAX_STACK = 99;
     public static final ItemAdapter INSTANCE = new ItemAdapter();
 
     private ItemAdapter() {
-        super("items", Capabilities.ItemHandler.BLOCK);
+        super("items");
+    }
+
+    @Nullable
+    @Override
+    protected List<Storages.ItemSlot> find(ProbeContext context, @Nullable Direction side) {
+        return Storages.items(context, side);
     }
 
     @Override
-    protected Set<String> keys(IItemHandler handler) {
+    protected Set<String> keys(List<Storages.ItemSlot> slots) {
         Set<String> keys = new LinkedHashSet<>();
         keys.add(TOTAL);
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            ItemStack stack = handler.getStackInSlot(slot);
-            if (!stack.isEmpty()) {
-                keys.add(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        for (Storages.ItemSlot slot : slots) {
+            if (slot.content() != null) {
+                keys.add(BuiltInRegistries.ITEM.getKey(slot.content()).toString());
             }
         }
         return keys;
@@ -41,7 +49,7 @@ public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
 
     @Nullable
     @Override
-    public Reading.Value read(IItemHandler handler, String key) {
+    public Reading.Value read(List<Storages.ItemSlot> slots, String key) {
         Item wanted = null;
         if (!key.equals(TOTAL)) {
             wanted = item(key);
@@ -51,21 +59,19 @@ public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
         }
         long amount = 0;
         long capacity = 0;
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            ItemStack stack = handler.getStackInSlot(slot);
-            if (wanted == null || stack.is(wanted)) {
-                amount += stack.getCount();
+        for (Storages.ItemSlot slot : slots) {
+            if (wanted == null || slot.content() == wanted) {
+                amount += slot.amount();
             }
-            int stackSize = wanted != null ? wanted.getDefaultMaxStackSize()
-                    : stack.isEmpty() ? Item.DEFAULT_MAX_STACK_SIZE : stack.getMaxStackSize();
-            capacity += slotCapacity(handler.getSlotLimit(slot), stackSize);
+            capacity += slotCapacity(slot.limit(), wanted != null ? wanted : slot.content());
         }
         return new Reading.Value(amount, capacity);
     }
 
     /** Zwykły slot (limit do 99) mieści jeden stos. Większy limit oznacza magazyn zbiorczy, np. szufladę. */
-    private static int slotCapacity(int limit, int stackSize) {
-        return limit <= Item.ABSOLUTE_MAX_STACK_SIZE ? Math.min(limit, stackSize) : limit;
+    private static long slotCapacity(long limit, @Nullable Item item) {
+        int stackSize = item == null ? DEFAULT_STACK : new ItemStack(item).getMaxStackSize();
+        return limit <= MAX_STACK ? Math.min(limit, stackSize) : limit;
     }
 
     @Nullable
@@ -80,7 +86,7 @@ public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
             return Component.translatable("metric.patchbay.items_total");
         }
         Item item = item(metric.key());
-        return item == null ? super.name(metric) : item.getDescription();
+        return item == null ? super.name(metric) : new ItemStack(item).getHoverName();
     }
 
     @Override

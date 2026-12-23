@@ -8,20 +8,18 @@ import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import com.refinedmods.refinedstorage.neoforge.api.RefinedStorageNeoForgeApi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.Reading;
 import pl.geesio.patchbay.probe.Probes;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static pl.geesio.patchbay.gametest.TestKit.equal;
+
 /** Rejestruje je RefinedStorageCompat. */
-@PrefixGameTestTemplate(false)
 public final class RefinedStorageTests {
     private RefinedStorageTests() {}
 
@@ -31,7 +29,7 @@ public final class RefinedStorageTests {
     private static final Metric IRON = CompatTests.metric("refinedstorage", "item:minecraft:iron_ingot");
     private static final Metric ENERGY = CompatTests.metric("refinedstorage", "energy");
 
-    @GameTest(template = "empty", templateNamespace = Patchbay.MODID, timeoutTicks = 300)
+    @ModTest(timeoutTicks = 300)
     public static void readsNetworkUntilPowerIsLost(GameTestHelper helper) {
         CompatTests.placeWithProbe(helper, STORAGE, "refinedstorage:1k_storage_block");
         CompatTests.placeWithProbe(helper, CABLE, "refinedstorage:cable");
@@ -41,7 +39,7 @@ public final class RefinedStorageTests {
         helper.startSequence().thenWaitUntil(() -> CompatTests.assertAmount(helper, STORAGE, IRON, 0)).thenExecute(() -> {
             long inserted = network(helper).getComponent(StorageNetworkComponent.class)
                     .insert(new ItemResource(Items.IRON_INGOT), 100, Action.EXECUTE, Actor.EMPTY);
-            helper.assertValueEqual(inserted, 100L, "przyjęte żelazo");
+            equal(helper, inserted, 100L, "przyjęte żelazo");
         }).thenIdle(5).thenExecute(() -> {
             // każdy blok tej samej sieci pokazuje to samo
             for (BlockPos machine : new BlockPos[]{STORAGE, CABLE, CONTROLLER}) {

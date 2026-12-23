@@ -1,0 +1,204 @@
+// Build jednej wersji gry na NeoForge. Numery wersji i lista integracji: versions/<wersja>/gradle.properties.
+plugins {
+    id 'java-library'
+}
+
+var mc = stonecutter.current.version
+// NeoForge dla 1.20.1 to jeszcze odgałęzienie Forge: inne pakiety, inny plugin i pliki w starym formacie.
+var legacy = mc == '1.20.1'
+apply plugin: legacy ? 'net.neoforged.moddev.legacyforge' : 'net.neoforged.moddev'
+var loader = legacy ? legacyForge : neoForge
+var integrations = project.properties.findAll { it.key.startsWith('mod.') }
+        .collectEntries { [it.key.substring(4), it.value.split(',').collect { id -> id.count(':') > 1 ? id : "maven.modrinth:$id".toString() }] }
+
+version = "${mod_version}+${mc}-neoforge"
+group = mod_group_id
+base.archivesName = mod_id
+apply from: rootProject.file('resources.gradle')
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+stonecutter {
+    constants.put('neoforge', !legacy)
+    constants.put('forge', legacy)
+    constants.put('fabric', false)
+    for (name in ['create', 'mekanism', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
+        constants.put(name, integrations.containsKey(name))
+    }
+
+    // Klasy, które tylko zmieniły nazwę lub miejsce. Pozostałe różnice opisują warunki //? w kodzie.
+    replacements.string(eval(mc, '>=26.1')) {
+        replace 'net.minecraft.resources.ResourceLocation', 'net.minecraft.resources.Identifier'
+        replace 'ResourceLocation', 'Identifier'
+        replace 'net.minecraft.client.gui.GuiGraphics', 'net.minecraft.client.gui.GuiGraphicsExtractor'
+        replace 'GuiGraphics ', 'GuiGraphicsExtractor '
+        replace 'Mth.clamp(', 'Math.clamp('
+    }
+}
+
+repositories {
+    // Create (opcjonalna integracja) i jego biblioteka Ponder
+    maven {
+        url = "https://maven.createmod.net"
+        content {
+            includeGroup "com.simibubi.create"
+            includeGroup "net.createmod.ponder"
+        }
+    }
+    // Pozostałe integracje
+    maven {
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
+    // Biblioteki wypakowane z Create dla 1.20.1, patrz create_bundle niżej
+    ivy {
+        url = layout.buildDirectory.dir('create-libraries')
+        patternLayout { artifact '[module]-[revision].[ext]' }
+        metadataSources { artifact() }
+        content {
+            includeGroup "create.bundle"
+        }
+    }
+}
+
+if (legacy) {
+    legacyForge.enable { neoForgeVersion = project.neo_version }
+} else {
+    neoForge.version = project.neo_version
+}
+loader.with {
+    if (project.hasProperty('parchment_mappings_version')) {
+        parchment {
+            mappingsVersion = project.parchment_mappings_version
+            minecraftVersion = mc
+        }
+    }
+
+    runs {
+        client {
+            client()
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        // Uruchamia wszystkie testy z pakietu gametest i kończy pracę.
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = layout.buildDirectory.dir("gametest")
+        }
+
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+            systemProperty legacy ? 'forge.enabledGameTestNamespaces' : 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    // Integracje są opcjonalne: tylko do kompilacji, bez zależności przechodnich.
+    // -Pwith=ae2,jei dodaje wybrane mody do uruchamianej gry, a -Pwith=all wszystkie poza JEI, REI i EMI.
+    integrations.values().flatten().each { add(legacy ? 'modCompileOnly' : 'compileOnly', it) { transitive = false } }
+    if (project.hasProperty('ponder')) {
+        add(legacy ? 'modCompileOnly' : 'compileOnly', project.ponder) { transitive = false }
+    }
+
+    var viewers = ['jei', 'emi', 'rei']
+    var wanted = (project.findProperty('with') ?: '').split(',').findAll { it }
+    if (wanted == ['all']) {
+        wanted = integrations.keySet() - viewers
+    }
+    // Gradle czyta skrypty wszystkich wersji, więc brak integracji jest błędem dopiero przy uruchamianiu gry.
+    var missing = wanted.findAll { !integrations.containsKey(it) }
+    if (missing) {
+        var message = "Integracji ${missing.join(', ')} nie ma dla ${project.name}. Dostępne: ${integrations.keySet().join(', ')}".toString()
+        tasks.matching { it.name.startsWith('run') }.configureEach { doFirst { throw new GradleException(message) } }
+    }
+    (wanted - missing).each { name ->
+        integrations[name].each { add(legacy ? 'modRuntimeOnly' : 'runtimeOnly', it) { transitive = false } }
+    }
+    // Biblioteki, które Create dla 1.20.1 ma w środku; uruchamiana ze źródeł gra ich tam nie znajdzie.
+    if (project.hasProperty('create_bundle') && wanted.contains('create')) {
+        var libraries = layout.buildDirectory.dir('create-libraries').get().asFile
+        var bundle = configurations.detachedConfiguration(dependencies.create(project.create_bundle)).setTransitive(false)
+        copy {
+            from(zipTree(bundle.singleFile)) { include 'META-INF/jarjar/*.jar'; exclude '**/mixinextras*' }
+            eachFile { path = name }
+            includeEmptyDirs = false
+            into libraries
+        }
+        libraries.eachFile { file ->
+            var parts = file.name.replace('.jar', '') =~ /^(.*?)-([^-]*\d.*)$/
+            modRuntimeOnly("create.bundle:${parts[0][1]}:${parts[0][2]}") { transitive = false }
+        }
+    }
+}
+
+// Klasy integracji, których mod nie ma jeszcze wersji dla tej gry.
+sourceSets.main.java {
+    [create: 'Create', mekanism: 'Mekanism', ae2: 'Ae2', refinedstorage: 'RefinedStorage', refinedstorage1: 'RefinedStorage1', kubejs: 'KubeJS'].each { name, tests ->
+        if (!integrations.containsKey(name)) {
+            exclude "pl/geesio/patchbay/compat/${name}/**", "pl/geesio/patchbay/gametest/${tests}Tests.java"
+        }
+    }
+    [jade: 'jade/**', jei: 'viewer/PatchbayJeiPlugin.java', emi: 'viewer/PatchbayEmiPlugin.java', rei: 'viewer/PatchbayReiPlugin.java'].each { name, files ->
+        if (!integrations.containsKey(name)) {
+            exclude "pl/geesio/patchbay/compat/${files}"
+        }
+    }
+}
+
+// Skrypty dla testów z KubeJS; świat i ustawienia z run/ zostają nietknięte.
+var copyTestScripts = tasks.register("copyTestScripts", Copy) {
+    from rootProject.file("src/test/kubejs")
+    into layout.buildDirectory.dir("gametest/kubejs")
+}
+// Każdy przebieg testów zaczyna na czystym świecie; Minecraft 1.20.1 sam nie usuwa świata z poprzedniego.
+var deleteTestWorld = tasks.register("deleteTestWorld", Delete) {
+    delete layout.buildDirectory.dir("gametest/world")
+}
+tasks.named("runGameTestServer") { dependsOn copyTestScripts, deleteTestWorld }
+
+// Mody, z którymi ta wersja się integruje, z najstarszym obsługiwanym wydaniem (range.*).
+var optionalMods = project.properties.findAll { it.key.startsWith('range.') }.sort().collect { name, range -> """
+[[dependencies.${mod_id}]]
+    modId="${name.substring(6)}"
+    ${legacy ? 'mandatory=false' : 'type="optional"'}
+    versionRange="${range}"
+    ordering="AFTER"
+    side="BOTH"
+""" }.join('')
+
+// Podstawia wartości z gradle.properties do neoforge.mods.toml.
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            neo_version_range      : neo_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            optional_mods          : optionalMods.toString(),
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from rootProject.file("src/main/templates/${legacy ? 'forge' : 'neoforge'}")
+    into layout.buildDirectory.dir("generated/sources/modMetadata")
+}
+sourceSets.main.resources.srcDir generateModMetadata
+loader.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '2000'
+}

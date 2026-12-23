@@ -1,14 +1,10 @@
 package pl.geesio.patchbay.rule;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
+import pl.geesio.patchbay.platform.Wire;
 
 /**
  * Wyjaśnia, co reguła teraz robi.
@@ -30,11 +26,22 @@ public record RuleStatus(State state, @Nullable Double value, @Nullable Componen
         ERROR
     }
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, RuleStatus> STREAM_CODEC = StreamCodec.composite(
-            NeoForgeStreamCodecs.enumCodec(State.class), RuleStatus::state,
-            ByteBufCodecs.optional(ByteBufCodecs.DOUBLE), status -> Optional.ofNullable(status.value()),
-            ComponentSerialization.OPTIONAL_STREAM_CODEC, status -> Optional.ofNullable(status.reason()),
-            (state, value, reason) -> new RuleStatus(state, value.orElse(null), reason.orElse(null)));
+    public static RuleStatus read(FriendlyByteBuf buffer) {
+        return new RuleStatus(buffer.readEnum(State.class), buffer.readBoolean() ? buffer.readDouble() : null,
+                buffer.readBoolean() ? Wire.readText(buffer) : null);
+    }
+
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeEnum(state);
+        buffer.writeBoolean(value != null);
+        if (value != null) {
+            buffer.writeDouble(value);
+        }
+        buffer.writeBoolean(reason != null);
+        if (reason != null) {
+            Wire.writeText(buffer, reason);
+        }
+    }
 
     static RuleStatus error(String key) {
         return error(Component.translatable("status.patchbay." + key));

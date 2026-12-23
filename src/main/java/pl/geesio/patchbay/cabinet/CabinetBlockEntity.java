@@ -1,18 +1,13 @@
 package pl.geesio.patchbay.cabinet;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.NeoForge;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Reading;
 import pl.geesio.patchbay.api.RuleChangedEvent;
@@ -21,6 +16,7 @@ import pl.geesio.patchbay.device.MonitorBlockEntity;
 import pl.geesio.patchbay.device.MonitorContent;
 import pl.geesio.patchbay.device.RelayBlock;
 import pl.geesio.patchbay.link.Links;
+import pl.geesio.patchbay.platform.SavedBlockEntity;
 import pl.geesio.patchbay.probe.Probes;
 import pl.geesio.patchbay.probe.Readings;
 import pl.geesio.patchbay.probe.Source;
@@ -29,7 +25,6 @@ import pl.geesio.patchbay.rule.Rule;
 import pl.geesio.patchbay.rule.RuleEngine;
 import pl.geesio.patchbay.rule.RuleStatus;
 
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -38,8 +33,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+
 /** Urządzenia i reguły szafy. Połączenia zmieniaj przez {@link pl.geesio.patchbay.link.Links}, bo mają dwa końce. */
-public class CabinetBlockEntity extends BlockEntity {
+public class CabinetBlockEntity extends SavedBlockEntity {
     public static final int MAX_DEVICES = 32;
     public static final int MAX_RULES = 16;
     /** Co ile ticków szafa czyta sondy i liczy reguły. */
@@ -168,7 +166,7 @@ public class CabinetBlockEntity extends BlockEntity {
         }
         for (int i = 0; i < current.size(); i++) {
             if (previous.get(i).state() != current.get(i).state()) {
-                NeoForge.EVENT_BUS.post(new RuleChangedEvent(level, worldPosition, i, rules.get(i),
+                RuleChangedEvent.post(new RuleChangedEvent(level, worldPosition, i, rules.get(i),
                         previous.get(i).state(), current.get(i)));
             }
         }
@@ -201,38 +199,34 @@ public class CabinetBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLongArray(TAG_DEVICES, devices.stream().mapToLong(BlockPos::asLong).toArray());
-        saveRules(tag, TAG_RULES, rules);
-        saveRules(tag, TAG_MET, metRules);
+    public void onBroken(Level level, BlockPos pos, BlockState state) {
+        Links.unlinkAll(level, pos);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        devices.clear();
-        for (long packed : tag.getLongArray(TAG_DEVICES)) {
-            devices.add(BlockPos.of(packed));
+    protected void save(Writer data, boolean forClient) {
+        data.put(TAG_DEVICES, Codec.LONG_STREAM, devices.stream().mapToLong(BlockPos::asLong));
+        if (!rules.isEmpty()) {
+            data.put(TAG_RULES, RULES_CODEC, rules);
         }
-        rules = loadRules(tag, TAG_RULES);
-        metRules = Set.copyOf(loadRules(tag, TAG_MET));
+        if (!metRules.isEmpty()) {
+            data.put(TAG_MET, RULES_CODEC, List.copyOf(metRules));
+        }
+    }
+
+    @Override
+    protected void load(Reader data) {
+        devices.clear();
+        data.get(TAG_DEVICES, Codec.LONG_STREAM).ifPresent(packed -> packed.forEach(pos -> devices.add(BlockPos.of(pos))));
+        rules = data.get(TAG_RULES, RULES_CODEC).orElse(List.of());
+        metRules = Set.copyOf(data.get(TAG_MET, RULES_CODEC).orElse(List.of()));
         statuses = List.of();
     }
 
-    private static void saveRules(CompoundTag tag, String key, Collection<Rule> rules) {
-        if (!rules.isEmpty()) {
-            tag.put(key, Rule.CODEC.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(rules)).getOrThrow());
-        }
-    }
-
     /** Uszkodzona reguła zostaje pominięta, a pozostałe wczytują się normalnie. */
-    private static List<Rule> loadRules(CompoundTag tag, String key) {
-        return tag.getList(key, Tag.TAG_COMPOUND).stream()
-                .limit(MAX_RULES)
-                .flatMap(entry -> Rule.CODEC.parse(NbtOps.INSTANCE, entry)
-                        .resultOrPartial(error -> Patchbay.LOGGER.warn("Pominięto uszkodzoną regułę: {}", error))
-                        .stream())
-                .toList();
-    }
+    private static final Codec<List<Rule>> RULES_CODEC = Codec.PASSTHROUGH.listOf().xmap(
+            entries -> entries.stream().limit(MAX_RULES).flatMap(entry -> Rule.CODEC.parse(entry)
+                    .resultOrPartial(error -> Patchbay.LOGGER.warn("Pominięto uszkodzoną regułę: {}", error)).stream()).toList(),
+            rules -> rules.stream().<Dynamic<?>>flatMap(rule -> Rule.CODEC.encodeStart(NbtOps.INSTANCE, rule).result().stream()
+                    .map(tag -> new Dynamic<>(NbtOps.INSTANCE, tag))).toList());
 }

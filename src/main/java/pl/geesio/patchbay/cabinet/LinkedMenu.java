@@ -8,12 +8,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.Reading;
 import pl.geesio.patchbay.network.CabinetViewPayload;
 import pl.geesio.patchbay.network.ProbeMetricsPayload;
+import pl.geesio.patchbay.platform.Network;
 import pl.geesio.patchbay.probe.Probes;
 
 import java.util.List;
@@ -75,7 +75,7 @@ public abstract class LinkedMenu extends AbstractContainerMenu {
         CabinetView current = cabinet.createView();
         if (force || !current.equals(view)) {
             view = current;
-            PacketDistributor.sendToPlayer(serverPlayer, new CabinetViewPayload(containerId, reset, current));
+            Network.toPlayer(serverPlayer, new CabinetViewPayload(containerId, reset, current));
         }
     }
 
@@ -85,12 +85,12 @@ public abstract class LinkedMenu extends AbstractContainerMenu {
                 || !cabinet.getDevices().contains(probe)) {
             return;
         }
-        ServerLevel level = serverPlayer.serverLevel();
+        ServerLevel level = (ServerLevel) serverPlayer.level();
         List<ProbeMetricsPayload.Entry> entries = Probes.metrics(level, probe).stream()
                 .limit(MAX_METRICS)
                 .map(metric -> new ProbeMetricsPayload.Entry(metric, amount(level, probe, metric)))
                 .toList();
-        PacketDistributor.sendToPlayer(serverPlayer, new ProbeMetricsPayload(containerId, probe, entries));
+        Network.toPlayer(serverPlayer, new ProbeMetricsPayload(containerId, probe, entries));
     }
 
     private static Optional<Double> amount(ServerLevel level, BlockPos probe, Metric metric) {

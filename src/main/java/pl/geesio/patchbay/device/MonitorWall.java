@@ -218,7 +218,7 @@ public final class MonitorWall {
         for (int i = 0; i < parts.size(); i++) {
             parts.get(i).setScreen(new ScreenPart(i % width, i / width, width, height));
         }
-        return parts.getFirst();
+        return parts.get(0);
     }
 
     /** Monitory prostokąta, rzędami od lewego górnego rogu. */

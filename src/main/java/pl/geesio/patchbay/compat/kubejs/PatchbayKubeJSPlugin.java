@@ -1,23 +1,27 @@
 package pl.geesio.patchbay.compat.kubejs;
 
 import dev.latvian.mods.kubejs.event.EventGroup;
-import dev.latvian.mods.kubejs.event.EventGroupRegistry;
 import dev.latvian.mods.kubejs.event.EventHandler;
+import dev.latvian.mods.kubejs.script.ScriptType;
+import pl.geesio.patchbay.api.RuleChangedEvent;
+//? if >=1.20.5 {
+import dev.latvian.mods.kubejs.event.EventGroupRegistry;
 import dev.latvian.mods.kubejs.plugin.KubeJSPlugin;
 import dev.latvian.mods.kubejs.script.BindingRegistry;
-import dev.latvian.mods.kubejs.script.ScriptType;
-import net.neoforged.neoforge.common.NeoForge;
-import pl.geesio.patchbay.api.RuleChangedEvent;
+//?} else {
+/*import dev.latvian.mods.kubejs.KubeJSPlugin;
+import dev.latvian.mods.kubejs.script.BindingsEvent;
+*///?}
 
 /** Klasę ładuje tylko KubeJS (kubejs.plugins.txt). */
-public class PatchbayKubeJSPlugin implements KubeJSPlugin {
+public class PatchbayKubeJSPlugin /*? if >=1.20.5 {*/implements/*?} else {*//*extends*//*?}*/ KubeJSPlugin {
     private static final EventGroup GROUP = EventGroup.of("PatchbayEvents");
     private static final EventHandler ADAPTERS = GROUP.startup("adapters", () -> AdaptersKubeEvent.class);
     private static final EventHandler RULE_CHANGED = GROUP.server("ruleChanged", () -> RuleChangedKubeEvent.class);
 
     @Override
     public void init() {
-        NeoForge.EVENT_BUS.addListener((RuleChangedEvent event) -> {
+        RuleChangedEvent.listen(event -> {
             if (RULE_CHANGED.hasListeners()) {
                 RULE_CHANGED.post(ScriptType.SERVER, new RuleChangedKubeEvent(event));
             }
@@ -35,12 +39,15 @@ public class PatchbayKubeJSPlugin implements KubeJSPlugin {
     }
 
     @Override
-    public void registerEvents(EventGroupRegistry registry) {
+    public void registerEvents(/*? if >=1.20.5 {*/EventGroupRegistry registry/*?}*/) {
+        //? if >=1.20.5
         registry.register(GROUP);
+        //? if <1.20.5
+        /*GROUP.register();*/
     }
 
     @Override
-    public void registerBindings(BindingRegistry bindings) {
+    public void registerBindings(/*? if >=1.20.5 {*/BindingRegistry/*?} else {*//*BindingsEvent*//*?}*/ bindings) {
         bindings.add("Patchbay", PatchbayBinding.class);
     }
 }

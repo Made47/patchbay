@@ -12,6 +12,7 @@ import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.ProbeAdapter;
 import pl.geesio.patchbay.api.ProbeContext;
 import pl.geesio.patchbay.api.Reading;
+import pl.geesio.patchbay.platform.Platform;
 import pl.geesio.patchbay.probe.FluidAdapter;
 import pl.geesio.patchbay.probe.ItemAdapter;
 
@@ -123,11 +124,10 @@ public abstract class NetworkAdapter<N> implements ProbeAdapter {
     @Nullable
     @Override
     public final Metric metricFor(Object content) {
-        return switch (content) {
-            case Item item -> new Metric(id, ITEM + BuiltInRegistries.ITEM.getKey(item));
-            case Fluid fluid -> new Metric(id, FLUID + BuiltInRegistries.FLUID.getKey(fluid));
-            default -> null;
-        };
+        if (content instanceof Item item) {
+            return new Metric(id, ITEM + BuiltInRegistries.ITEM.getKey(item));
+        }
+        return content instanceof Fluid fluid ? new Metric(id, FLUID + BuiltInRegistries.FLUID.getKey(fluid)) : null;
     }
 
     @Override
@@ -135,20 +135,21 @@ public abstract class NetworkAdapter<N> implements ProbeAdapter {
         if (metric.key().equals(ENERGY)) {
             return Component.translatable("metric.patchbay.network_energy");
         }
-        return switch (content(metric.key())) {
-            case Item item -> Component.translatable("metric.patchbay.in_network", item.getDescription());
-            case Fluid fluid -> Component.translatable("metric.patchbay.in_network", fluid.getFluidType().getDescription());
-            case null, default -> Component.literal(metric.key());
-        };
+        Object content = content(metric.key());
+        if (content instanceof Item item) {
+            return Component.translatable("metric.patchbay.in_network", new ItemStack(item).getHoverName());
+        }
+        return content instanceof Fluid fluid ? Component.translatable("metric.patchbay.in_network", Platform.fluidName(fluid))
+                : Component.literal(metric.key());
     }
 
     @Override
     public final ItemStack icon(Metric metric) {
-        return switch (content(metric.key())) {
-            case Item item -> new ItemStack(item);
-            case Fluid fluid -> new ItemStack(fluid.getBucket());
-            case null, default -> ItemStack.EMPTY;
-        };
+        Object content = content(metric.key());
+        if (content instanceof Item item) {
+            return new ItemStack(item);
+        }
+        return content instanceof Fluid fluid ? Platform.bucket(fluid) : ItemStack.EMPTY;
     }
 
     @Override

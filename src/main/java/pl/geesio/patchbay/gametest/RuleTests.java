@@ -2,7 +2,6 @@ package pl.geesio.patchbay.gametest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -13,10 +12,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.ProbeAdapter;
@@ -27,6 +22,7 @@ import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 import pl.geesio.patchbay.device.DeviceBlock;
 import pl.geesio.patchbay.device.RelayBlock;
 import pl.geesio.patchbay.link.Links;
+import pl.geesio.patchbay.platform.Storages;
 import pl.geesio.patchbay.probe.EnergyAdapter;
 import pl.geesio.patchbay.probe.FluidAdapter;
 import pl.geesio.patchbay.probe.ItemAdapter;
@@ -43,9 +39,10 @@ import pl.geesio.patchbay.rule.RuleStatus.State;
 import java.util.List;
 import java.util.Set;
 
+import static pl.geesio.patchbay.gametest.TestKit.entity;
+import static pl.geesio.patchbay.gametest.TestKit.equal;
+
 /** Testy odczytów i reguł: {@code ./gradlew runGameTestServer}. */
-@GameTestHolder(Patchbay.MODID)
-@PrefixGameTestTemplate(false)
 public final class RuleTests {
     private RuleTests() {}
 
@@ -58,7 +55,7 @@ public final class RuleTests {
 
     // ---------- logika reguł ----------
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void stopThresholdPreventsFlicker(GameTestHelper helper) {
         Rule less = rule(Comparison.LESS, Unit.AMOUNT, 1000, 1500, true);
         assertSequence(helper, less, new double[]{1200, 999, 1000, 1499, 1500, 1200},
@@ -72,7 +69,7 @@ public final class RuleTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void higherRuleWins(GameTestHelper helper) {
         Rule off = rule(Comparison.LESS, Unit.AMOUNT, 100, 100, false);
         Rule on = rule(Comparison.LESS, Unit.AMOUNT, 1000, 1000, true);
@@ -82,14 +79,14 @@ public final class RuleTests {
 
         var onlyLower = evaluate(List.of(off, on), Set.of(), new Reading.Value(500, 0));
         assertStates(helper, onlyLower, State.IDLE, State.ACTIVE);
-        helper.assertValueEqual(onlyLower.powered(), Set.of(R), "włączone przekaźniki");
+        equal(helper, onlyLower.powered(), Set.of(R), "włączone przekaźniki");
 
         var reversed = evaluate(List.of(on, off), Set.of(), new Reading.Value(50, 0));
-        helper.assertValueEqual(reversed.powered(), Set.of(R), "włączone przekaźniki po zamianie");
+        equal(helper, reversed.powered(), Set.of(R), "włączone przekaźniki po zamianie");
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void missingDataTurnsRelayOff(GameTestHelper helper) {
         Rule iron = rule(Comparison.LESS, Unit.AMOUNT, 1000, 1500, true);
         Rule energy = new Rule(true, P, ENERGY, Comparison.LESS, Unit.AMOUNT, 1000, 1000, R, true);
@@ -103,23 +100,23 @@ public final class RuleTests {
         assertStates(helper, evaluate(List.of(iron), errorFirst.met(), new Reading.Value(1200, 0)), State.ACTIVE);
 
         var errorSecond = RuleEngine.evaluate(List.of(energy, iron), Set.of(), Set.of(R), ironMissing);
-        helper.assertValueEqual(errorSecond.powered(), Set.of(R), "niższy błąd nie powinien mieć znaczenia");
+        equal(helper, errorSecond.powered(), Set.of(R), "niższy błąd nie powinien mieć znaczenia");
         assertStates(helper, RuleEngine.evaluate(List.of(energy), Set.of(), Set.of(), ironMissing), State.ERROR);
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void percentUsesCapacity(GameTestHelper helper) {
         Rule rule = rule(Comparison.LESS, Unit.PERCENT, 20, 20, true);
         var low = evaluate(List.of(rule), Set.of(), new Reading.Value(100, 1000));
         assertStates(helper, low, State.ACTIVE);
-        helper.assertValueEqual(low.statuses().getFirst().value(), 10.0, "procent");
+        equal(helper, low.statuses().get(0).value(), 10.0, "procent");
         assertStates(helper, evaluate(List.of(rule), Set.of(), new Reading.Value(200, 1000)), State.IDLE);
         assertStates(helper, evaluate(List.of(rule), Set.of(), new Reading.Value(100, 0)), State.ERROR);
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void sameValueIsReadOnce(GameTestHelper helper) {
         int[] reads = {0};
         Rule first = rule(Comparison.LESS, Unit.AMOUNT, 10, 10, true);
@@ -128,19 +125,19 @@ public final class RuleTests {
             reads[0]++;
             return new Reading.Value(50, 0);
         }));
-        helper.assertValueEqual(reads[0], 1, "liczba odczytów");
+        equal(helper, reads[0], 1, "liczba odczytów");
         helper.succeed();
     }
 
     // ---------- odczyty ----------
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void readsChest(GameTestHelper helper) {
         BlockPos chest = new BlockPos(3, 2, 3);
         BlockPos probe = chest.above();
         helper.setBlock(chest, Blocks.CHEST);
         setDevice(helper, probe, ModBlocks.PROBE.get());
-        ChestBlockEntity inventory = helper.getBlockEntity(chest);
+        ChestBlockEntity inventory = entity(helper, chest, ChestBlockEntity.class);
         inventory.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
         inventory.setItem(5, new ItemStack(Items.IRON_INGOT, 10));
         inventory.setItem(6, new ItemStack(Items.ENDER_PEARL, 3));
@@ -157,7 +154,7 @@ public final class RuleTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void readsFluidsEnergyAndBulkStorage(GameTestHelper helper) {
         BlockPos cauldron = new BlockPos(3, 2, 3);
         helper.setBlock(cauldron, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
@@ -165,21 +162,15 @@ public final class RuleTests {
         assertReading(helper, cauldron.above(), FluidAdapter.INSTANCE.metric("minecraft:water"), 1000, 1000);
         assertReading(helper, cauldron.above(), FluidAdapter.INSTANCE.metric("minecraft:lava"), 0, 1000);
 
-        helper.assertValueEqual(EnergyAdapter.INSTANCE.read(new EnergyStorage(5000, 100, 100, 1200), EnergyAdapter.STORED),
+        equal(helper, EnergyAdapter.INSTANCE.read(new Reading.Value(1200, 5000), EnergyAdapter.STORED),
                 new Reading.Value(1200, 5000), "energia");
 
-        var drawer = new ItemStackHandler(1) {
-            @Override
-            public int getSlotLimit(int slot) {
-                return 2048;
-            }
-        };
-        drawer.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 1500));
-        helper.assertValueEqual(ItemAdapter.INSTANCE.read(drawer, IRON.key()), new Reading.Value(1500, 2048), "szuflada");
+        var drawer = List.of(new Storages.ItemSlot(Items.IRON_INGOT, 1500, 2048));
+        equal(helper, ItemAdapter.INSTANCE.read(drawer, IRON.key()), new Reading.Value(1500, 2048), "szuflada");
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void brokenAdapterIsDisabled(GameTestHelper helper) {
         int[] calls = {0};
         ResourceLocation id = Patchbay.id("test_broken");
@@ -210,7 +201,7 @@ public final class RuleTests {
         setDevice(helper, chest.above(), ModBlocks.PROBE.get());
         assertUnavailable(helper, chest.above(), new Metric(id, "x"));
         assertUnavailable(helper, chest.above(), new Metric(id, "x"));
-        helper.assertValueEqual(calls[0], 1, "liczba wywołań zepsutego adaptera");
+        equal(helper, calls[0], 1, "liczba wywołań zepsutego adaptera");
         assertReading(helper, chest.above(), IRON, 0, 27 * 64);
         helper.succeed();
     }
@@ -224,24 +215,24 @@ public final class RuleTests {
     /** Lampa pełni rolę maszyny, na której wisi przekaźnik. */
     private static final BlockPos LAMP = RELAY.below();
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void cabinetControlsMachineByItself(GameTestHelper helper) {
         CabinetBlockEntity cabinet = buildFactory(helper);
-        ChestBlockEntity chest = helper.getBlockEntity(CHEST);
+        ChestBlockEntity chest = entity(helper, CHEST, ChestBlockEntity.class);
         chest.setItem(0, new ItemStack(Items.IRON_INGOT, 5));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertBlockProperty(LAMP, RedstoneLampBlock.LIT, true))
                 .thenExecute(() -> chest.setItem(0, new ItemStack(Items.IRON_INGOT, 15)))
                 .thenExecuteAfter(CabinetBlockEntity.INTERVAL + 5, () -> {
                     helper.assertBlockProperty(LAMP, RedstoneLampBlock.LIT, true); // między progami
-                    helper.assertValueEqual(cabinet.getStatuses().getFirst().value(), 15.0, "odczyt reguły");
+                    equal(helper, cabinet.getStatuses().get(0).value(), 15.0, "odczyt reguły");
                     chest.setItem(0, new ItemStack(Items.IRON_INGOT, 20));
                 })
                 .thenWaitUntil(() -> helper.assertBlockProperty(LAMP, RedstoneLampBlock.LIT, false))
                 .thenSucceed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void relayTurnsOffWithoutProbeRuleOrCabinet(GameTestHelper helper) {
         CabinetBlockEntity cabinet = buildFactory(helper);
         List<Rule> rules = cabinet.getRules();
@@ -258,7 +249,7 @@ public final class RuleTests {
         link(helper, PROBE); // ponowne kliknięcie odłącza
         cabinet.evaluate(helper.getLevel());
         assertPowered(helper, false);
-        helper.assertValueEqual(cabinet.getStatuses().getFirst().state(), State.ERROR, "stan reguły");
+        equal(helper, cabinet.getStatuses().get(0).state(), State.ERROR, "stan reguły");
 
         link(helper, PROBE);
         cabinet.evaluate(helper.getLevel());
@@ -268,18 +259,18 @@ public final class RuleTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void rulesSurviveSaving(GameTestHelper helper) {
         CabinetBlockEntity cabinet = buildFactory(helper);
         cabinet.evaluate(helper.getLevel()); // 0 sztuk: reguła spełniona
-        var registries = helper.getLevel().registryAccess();
-        var tag = cabinet.saveWithoutMetadata(registries);
+        var saved = new CabinetBlockEntity(cabinet.getBlockPos(), cabinet.getBlockState());
+        TestKit.copy(helper, cabinet, saved);
         cabinet.setRules(List.of());
-        cabinet.loadWithComponents(tag, registries);
-        helper.assertValueEqual(cabinet.getRules().size(), 1, "liczba reguł");
+        TestKit.copy(helper, saved, cabinet);
+        equal(helper, cabinet.getRules().size(), 1, "liczba reguł");
 
         // 15 leży między progami, więc przekaźnik zostaje włączony tylko dzięki zapisanemu stanowi
-        ChestBlockEntity chest = helper.getBlockEntity(CHEST);
+        ChestBlockEntity chest = entity(helper, CHEST, ChestBlockEntity.class);
         chest.setItem(0, new ItemStack(Items.IRON_INGOT, 15));
         cabinet.evaluate(helper.getLevel());
         assertPowered(helper, true);
@@ -297,7 +288,7 @@ public final class RuleTests {
         setDevice(helper, RELAY, ModBlocks.RELAY.get());
         link(helper, PROBE);
         link(helper, RELAY);
-        CabinetBlockEntity cabinet = helper.getBlockEntity(CABINET);
+        CabinetBlockEntity cabinet = entity(helper, CABINET, CabinetBlockEntity.class);
         cabinet.setRules(List.of(new Rule(true, helper.absolutePos(PROBE), IRON, Comparison.LESS, Unit.AMOUNT,
                 10, 20, helper.absolutePos(RELAY), true)));
         return cabinet;
@@ -323,13 +314,13 @@ public final class RuleTests {
         Set<Rule> met = Set.of();
         for (int i = 0; i < values.length; i++) {
             var outcome = evaluate(List.of(rule), met, new Reading.Value(values[i], 0));
-            helper.assertValueEqual(outcome.statuses().getFirst().state(), expected[i], "stan przy " + values[i]);
+            equal(helper, outcome.statuses().get(0).state(), expected[i], "stan przy " + values[i]);
             met = outcome.met();
         }
     }
 
     private static void assertStates(GameTestHelper helper, RuleEngine.Outcome outcome, State... expected) {
-        helper.assertValueEqual(outcome.statuses().stream().map(RuleStatus::state).toList(), List.of(expected), "stany reguł");
+        equal(helper, outcome.statuses().stream().map(RuleStatus::state).toList(), List.of(expected), "stany reguł");
     }
 
     private static void assertPowered(GameTestHelper helper, boolean powered) {
@@ -337,7 +328,7 @@ public final class RuleTests {
     }
 
     private static void assertReading(GameTestHelper helper, BlockPos probe, Metric metric, double amount, double capacity) {
-        helper.assertValueEqual(Probes.read(helper.getLevel(), helper.absolutePos(probe), metric),
+        equal(helper, Probes.read(helper.getLevel(), helper.absolutePos(probe), metric),
                 new Reading.Value(amount, capacity), "odczyt " + metric.key());
     }
 

@@ -1,6 +1,5 @@
 package pl.geesio.patchbay.client;
 
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -11,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.ProbeAdapters;
@@ -20,6 +18,8 @@ import pl.geesio.patchbay.cabinet.CabinetMenu;
 import pl.geesio.patchbay.cabinet.CabinetView;
 import pl.geesio.patchbay.network.ProbeMetricsPayload;
 import pl.geesio.patchbay.network.SaveRulesPayload;
+import pl.geesio.patchbay.platform.Network;
+import pl.geesio.patchbay.platform.client.Canvas;
 import pl.geesio.patchbay.registry.ModBlocks;
 import pl.geesio.patchbay.rule.Rule;
 import pl.geesio.patchbay.rule.Rule.Comparison;
@@ -71,13 +71,13 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
     @Nullable
     private BlockPos onlyDevice(Block block) {
         List<CabinetView.Device> found = devices(block);
-        return found.size() == 1 ? found.getFirst().pos() : null;
+        return found.size() == 1 ? found.get(0).pos() : null;
     }
 
     /** Wysyła reguły i od razu je pokazuje. Jeśli serwer je odrzuci, przyśle właściwy stan. */
     private void send(List<Rule> rules) {
         CabinetView view = menu.getView();
-        PacketDistributor.sendToServer(new SaveRulesPayload(menu.containerId, view.revision(), List.copyOf(rules)));
+        Network.toServer(new SaveRulesPayload(menu.containerId, view.revision(), List.copyOf(rules)));
         menu.setView(new CabinetView(view.revision() + 1, view.devices(), List.copyOf(rules), List.of()));
     }
 
@@ -208,19 +208,12 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
 
     private EditBox numberBox(int x, int y, int width, String nameKey, @Nullable Component hint,
                               String value, Consumer<String> onChange) {
-        EditBox box = new EditBox(font, x + 1, y + 1, width - 2, 18, Component.translatable(nameKey));
-        box.setFilter(RuleDraft::isNumberInput);
-        box.setValue(value);
-        if (hint != null) {
-            box.setHint(hint);
-        }
-        box.setResponder(text -> {
+        return editBox(x + 1, y + 1, width - 2, 18, Component.translatable(nameKey), hint, value, RuleDraft::isNumberInput, text -> {
             onChange.accept(text);
             if (saveButton != null && draft != null) {
                 saveButton.active = draft.problem() == null;
             }
         });
-        return addRenderableWidget(box);
     }
 
     // ---------- odświeżanie i wejście ----------
@@ -278,7 +271,7 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
     // ---------- rysowanie ----------
 
     @Override
-    protected void renderMainTooltip(GuiGraphics g, int mouseX, int mouseY) {
+    protected void renderMainTooltip(Canvas g, int mouseX, int mouseY) {
         int index = hoveredRule(mouseX, mouseY);
         if (index >= 0) {
             renderRuleTooltip(g, index, mouseX, mouseY);
@@ -286,10 +279,10 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
     }
 
     /** Pełna treść, bo w wierszu długie nazwy są przycinane. */
-    private void renderRuleTooltip(GuiGraphics g, int index, int mouseX, int mouseY) {
+    private void renderRuleTooltip(Canvas g, int index, int mouseX, int mouseY) {
         CabinetView view = menu.getView();
         Rule rule = view.rules().get(index);
-        g.renderComponentTooltip(font, List.of(RuleText.condition(rule, view), RuleText.action(rule, view),
+        g.tooltip(List.of(RuleText.condition(rule, view), RuleText.action(rule, view),
                 RuleText.status(rule, statusOf(view, index))), mouseX, mouseY);
     }
 
@@ -300,7 +293,7 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
 
     /** Tła wierszy muszą powstać przed przyciskami, które na nich leżą. */
     @Override
-    protected void renderMainBg(GuiGraphics g, int mouseX, int mouseY) {
+    protected void renderMainBg(Canvas g, int mouseX, int mouseY) {
         if (draft != null) {
             return;
         }
@@ -318,7 +311,7 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
     }
 
     @Override
-    protected void renderMain(GuiGraphics g) {
+    protected void renderMain(Canvas g) {
         if (draft == null) {
             renderList(g);
         } else {
@@ -326,12 +319,12 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
         }
     }
 
-    private void renderList(GuiGraphics g) {
+    private void renderList(Canvas g) {
         CabinetView view = menu.getView();
         text(g, title, MARGIN, 7, 130, TEXT);
         Component devices = Component.translatable("gui.patchbay.devices",
                 view.devices().size(), CabinetBlockEntity.MAX_DEVICES);
-        g.drawString(font, devices, imageWidth - MARGIN - font.width(devices), 7, TEXT_LIGHT, false);
+        g.text(devices, imageWidth - MARGIN - font.width(devices), 7, TEXT_LIGHT);
 
         List<Rule> rules = view.rules();
         if (rules.isEmpty()) {
@@ -346,8 +339,8 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
             Rule rule = rules.get(index);
             RuleStatus status = statusOf(view, index);
             int y = TOP + row * RULE_HEIGHT;
-            g.renderItem(RuleText.machineIcon(view.device(rule.probe())), MARGIN + 5, y + 2);
-            g.renderItem(RuleText.machineIcon(view.device(rule.relay())), MARGIN + 5, y + 20);
+            g.item(RuleText.machineIcon(view.device(rule.probe())), MARGIN + 5, y + 2);
+            g.item(RuleText.machineIcon(view.device(rule.relay())), MARGIN + 5, y + 20);
             int textX = MARGIN + 25;
             int width = right - BUTTONS_WIDTH - 6 - textX;
             text(g, RuleText.condition(rule, view), textX, y + 4, width, TEXT);
@@ -357,7 +350,7 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
         scrollbar(g, TOP, RULES_SHOWN * RULE_HEIGHT - 2, RULES_SHOWN, scroll, rules.size());
     }
 
-    private void renderEdit(GuiGraphics g, RuleDraft draft) {
+    private void renderEdit(Canvas g, RuleDraft draft) {
         text(g, Component.translatable(draft.original == null ? "gui.patchbay.new_rule" : "gui.patchbay.edit_rule"),
                 MARGIN, 7, imageWidth - 2 * MARGIN, TEXT);
         String[] labels = {"when", "", "is", "stop", "then"};

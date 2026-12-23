@@ -18,19 +18,8 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
 /** Sonda, przekaźnik i monitor: szafa, do której są podłączone, a dla przekaźnika także jego stan. */
-enum DeviceProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+enum DeviceProvider implements IBlockComponentProvider {
     INSTANCE;
-
-    @Override
-    public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-        MonitorBlockEntity monitor = MonitorWall.controller(accessor.getLevel(), accessor.getPosition());
-        if ((monitor != null ? monitor : accessor.getBlockEntity()) instanceof DeviceBlockEntity device) {
-            data.putBoolean("linked", device.getCabinet() != null);
-            if (device.getCabinet() != null) {
-                data.putLong("cabinet", device.getCabinet().asLong());
-            }
-        }
-    }
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -41,8 +30,8 @@ enum DeviceProvider implements IBlockComponentProvider, IServerDataProvider<Bloc
                     .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY));
         }
         CompoundTag data = accessor.getServerData();
-        if (data.getBoolean("linked")) {
-            BlockPos cabinet = BlockPos.of(data.getLong("cabinet"));
+        if (data.contains("cabinet")) {
+            BlockPos cabinet = BlockPos.of(data.getLong("cabinet")/*? if >=26.1 {*//*.orElse(0L)*//*?}*/);
             tooltip.add(Component.translatable("jade.patchbay.linked", cabinet.toShortString()));
         } else if (data.contains("linked")) {
             tooltip.add(Component.translatable("monitor.patchbay.not_linked").withStyle(ChatFormatting.GRAY));
@@ -52,5 +41,26 @@ enum DeviceProvider implements IBlockComponentProvider, IServerDataProvider<Bloc
     @Override
     public ResourceLocation getUid() {
         return Patchbay.id("device");
+    }
+
+    /** Dane z serwera. Osobna klasa, bo od Minecrafta 1.21.6 Jade nie pozwala łączyć ich z podpowiedzią. */
+    enum Data implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            MonitorBlockEntity monitor = MonitorWall.controller(accessor.getLevel(), accessor.getPosition());
+            if ((monitor != null ? monitor : accessor.getBlockEntity()) instanceof DeviceBlockEntity device) {
+                data.putBoolean("linked", device.getCabinet() != null);
+                if (device.getCabinet() != null) {
+                    data.putLong("cabinet", device.getCabinet().asLong());
+                }
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return Patchbay.id("device");
+        }
     }
 }

@@ -1,16 +1,17 @@
 package pl.geesio.patchbay.probe;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.api.Metric;
+import pl.geesio.patchbay.api.ProbeContext;
 import pl.geesio.patchbay.api.Reading;
+import pl.geesio.patchbay.platform.Platform;
+import pl.geesio.patchbay.platform.Storages;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,22 +19,27 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /** Płyny w mB: łącznie ({@link #TOTAL}) albo jednego rodzaju (klucz to id płynu). */
-public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
+public final class FluidAdapter extends CapabilityAdapter<List<Storages.Tank>> {
     public static final String TOTAL = "total";
     public static final FluidAdapter INSTANCE = new FluidAdapter();
 
     private FluidAdapter() {
-        super("fluids", Capabilities.FluidHandler.BLOCK);
+        super("fluids");
+    }
+
+    @Nullable
+    @Override
+    protected List<Storages.Tank> find(ProbeContext context, @Nullable Direction side) {
+        return Storages.fluids(context, side);
     }
 
     @Override
-    protected Set<String> keys(IFluidHandler handler) {
+    protected Set<String> keys(List<Storages.Tank> tanks) {
         Set<String> keys = new LinkedHashSet<>();
         keys.add(TOTAL);
-        for (int tank = 0; tank < handler.getTanks(); tank++) {
-            FluidStack stack = handler.getFluidInTank(tank);
-            if (!stack.isEmpty()) {
-                keys.add(BuiltInRegistries.FLUID.getKey(stack.getFluid()).toString());
+        for (Storages.Tank tank : tanks) {
+            if (tank.content() != null) {
+                keys.add(BuiltInRegistries.FLUID.getKey(tank.content()).toString());
             }
         }
         return keys;
@@ -41,7 +47,7 @@ public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
 
     @Nullable
     @Override
-    public Reading.Value read(IFluidHandler handler, String key) {
+    public Reading.Value read(List<Storages.Tank> tanks, String key) {
         Fluid wanted = null;
         if (!key.equals(TOTAL)) {
             wanted = fluid(key);
@@ -51,12 +57,11 @@ public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
         }
         long amount = 0;
         long capacity = 0;
-        for (int tank = 0; tank < handler.getTanks(); tank++) {
-            FluidStack stack = handler.getFluidInTank(tank);
-            if (wanted == null || stack.is(wanted)) {
-                amount += stack.getAmount();
+        for (Storages.Tank tank : tanks) {
+            if (wanted == null || tank.content() == wanted) {
+                amount += tank.amount();
             }
-            capacity += handler.getTankCapacity(tank);
+            capacity += tank.capacity();
         }
         return new Reading.Value(amount, capacity);
     }
@@ -73,13 +78,13 @@ public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
             return Component.translatable("metric.patchbay.fluids_total");
         }
         Fluid fluid = fluid(metric.key());
-        return fluid == null ? super.name(metric) : fluid.getFluidType().getDescription();
+        return fluid == null ? super.name(metric) : Platform.fluidName(fluid);
     }
 
     @Override
     public ItemStack icon(Metric metric) {
         Fluid fluid = fluid(metric.key());
-        return fluid == null ? ItemStack.EMPTY : new ItemStack(fluid.getBucket());
+        return fluid == null ? ItemStack.EMPTY : Platform.bucket(fluid);
     }
 
     @Override

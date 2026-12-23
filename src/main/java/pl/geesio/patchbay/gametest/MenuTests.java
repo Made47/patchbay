@@ -1,23 +1,18 @@
 package pl.geesio.patchbay.gametest;
 
-import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.connection.ConnectionType;
-import pl.geesio.patchbay.Patchbay;
+import net.minecraft.world.phys.Vec3;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 import pl.geesio.patchbay.cabinet.CabinetMenu;
 import pl.geesio.patchbay.cabinet.CabinetView;
 import pl.geesio.patchbay.network.CabinetViewPayload;
+import pl.geesio.patchbay.platform.Network;
+import pl.geesio.patchbay.platform.Wire;
 import pl.geesio.patchbay.probe.FluidAdapter;
 import pl.geesio.patchbay.probe.ItemAdapter;
 import pl.geesio.patchbay.registry.ModBlocks;
@@ -29,15 +24,16 @@ import pl.geesio.patchbay.rule.RuleStatus;
 import java.util.Collections;
 import java.util.List;
 
+import static pl.geesio.patchbay.gametest.TestKit.entity;
+import static pl.geesio.patchbay.gametest.TestKit.equal;
+
 /** Testy zapisu reguł z okna szafy i pakietów. */
-@GameTestHolder(Patchbay.MODID)
-@PrefixGameTestTemplate(false)
 public final class MenuTests {
     private MenuTests() {}
 
     private static final BlockPos CABINET = new BlockPos(3, 2, 3);
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void savesRulesOnlyFromCurrentRevision(GameTestHelper helper) {
         CabinetBlockEntity cabinet = placeCabinet(helper);
         CabinetMenu first = open(helper, cabinet);
@@ -45,14 +41,14 @@ public final class MenuTests {
         int revision = cabinet.getRevision();
 
         helper.assertTrue(first.saveRules(revision, List.of(rule(10))), "zapis został odrzucony");
-        helper.assertValueEqual(cabinet.getStatuses().size(), 1, "reguły powinny być od razu policzone");
+        equal(helper, cabinet.getStatuses().size(), 1, "reguły powinny być od razu policzone");
         helper.assertFalse(second.saveRules(revision, List.of()), "przyjęto zapis oparty na starej liście");
-        helper.assertValueEqual(cabinet.getRules(), List.of(rule(10)), "reguły");
+        equal(helper, cabinet.getRules(), List.of(rule(10)), "reguły");
         helper.assertTrue(second.saveRules(cabinet.getRevision(), List.of()), "zapis z nowej wersji odrzucony");
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void rejectsInvalidRulesAndDistantPlayers(GameTestHelper helper) {
         CabinetBlockEntity cabinet = placeCabinet(helper);
         CabinetMenu menu = open(helper, cabinet);
@@ -74,7 +70,7 @@ public final class MenuTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @ModTest
     public static void viewSurvivesNetwork(GameTestHelper helper) {
         var view = new CabinetView(7,
                 List.of(new CabinetView.Device(CABINET, ModBlocks.PROBE.get(), Blocks.CHEST)),
@@ -82,15 +78,15 @@ public final class MenuTests {
                 List.of(new RuleStatus(RuleStatus.State.ACTIVE, 4.0, null),
                         new RuleStatus(RuleStatus.State.ERROR, null, Component.translatable("status.patchbay.not_loaded"))));
         var sent = new CabinetViewPayload(3, true, view);
-        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
-        CabinetViewPayload.STREAM_CODEC.encode(buffer, sent);
-        helper.assertValueEqual(CabinetViewPayload.STREAM_CODEC.decode(buffer), sent, "pakiet");
+        var buffer = Wire.buffer(helper.getLevel().registryAccess());
+        Network.write(buffer, sent);
+        equal(helper, Network.read(buffer), sent, "pakiet");
         buffer.release();
         helper.succeed();
     }
 
     /** Wyszukiwarka musi znaleźć przedmiot, którego nie ma w skrzyni, ale nie płynące odmiany płynów. */
-    @GameTest(template = "empty")
+    @ModTest
     public static void knownMetricsCoverRegistries(GameTestHelper helper) {
         List<Metric> items = ItemAdapter.INSTANCE.knownMetrics();
         helper.assertTrue(items.contains(ItemAdapter.INSTANCE.metric("minecraft:iron_ingot")), "brak żelaza");
@@ -106,12 +102,12 @@ public final class MenuTests {
 
     private static CabinetBlockEntity placeCabinet(GameTestHelper helper) {
         helper.setBlock(CABINET, ModBlocks.CABINET.get());
-        return helper.getBlockEntity(CABINET);
+        return entity(helper, CABINET, CabinetBlockEntity.class);
     }
 
     private static Player player(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setPos(helper.absolutePos(CABINET).above().getBottomCenter());
+        Player player = TestKit.player(helper);
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(CABINET).above()));
         return player;
     }
 

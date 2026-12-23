@@ -2,17 +2,12 @@ package pl.geesio.patchbay;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import org.slf4j.Logger;
-import pl.geesio.patchbay.compat.ae2.Ae2Compat;
-import pl.geesio.patchbay.compat.create.CreateCompat;
-import pl.geesio.patchbay.compat.mekanism.MekanismCompat;
-import pl.geesio.patchbay.compat.refinedstorage.RefinedStorageCompat;
-import pl.geesio.patchbay.gametest.KubeJSTests;
+import pl.geesio.patchbay.gametest.TestRegistry;
 import pl.geesio.patchbay.network.ModNetwork;
+import pl.geesio.patchbay.platform.Network;
+import pl.geesio.patchbay.platform.Platform;
+import pl.geesio.patchbay.platform.Registrar;
 import pl.geesio.patchbay.probe.Probes;
 import pl.geesio.patchbay.registry.ModBlockEntities;
 import pl.geesio.patchbay.registry.ModBlocks;
@@ -20,38 +15,89 @@ import pl.geesio.patchbay.registry.ModDataComponents;
 import pl.geesio.patchbay.registry.ModItems;
 import pl.geesio.patchbay.registry.ModMenus;
 import pl.geesio.patchbay.registry.ModTabs;
+//? if create
+import pl.geesio.patchbay.compat.create.CreateCompat;
+//? if mekanism
+import pl.geesio.patchbay.compat.mekanism.MekanismCompat;
+//? if ae2
+import pl.geesio.patchbay.compat.ae2.Ae2Compat;
+//? if refinedstorage
+import pl.geesio.patchbay.compat.refinedstorage.RefinedStorageCompat;
+//? if refinedstorage1
+/*import pl.geesio.patchbay.compat.refinedstorage1.RefinedStorage1Compat;*/
+//? if kubejs
+import pl.geesio.patchbay.gametest.KubeJSTests;
+//? if neoforge {
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+//?}
+//? if forge {
+/*import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+*///?}
 
 /** Patchbay - sondy, przekaźniki i szafa sterownicza spinające maszyny z różnych modów. */
+//? if !fabric
 @Mod(Patchbay.MODID)
 public class Patchbay {
     public static final String MODID = "patchbay";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    //? if neoforge {
     public Patchbay(IEventBus modBus) {
-        ModBlocks.BLOCKS.register(modBus);
-        ModItems.ITEMS.register(modBus);
-        ModDataComponents.COMPONENTS.register(modBus);
-        ModBlockEntities.BLOCK_ENTITIES.register(modBus);
-        ModMenus.MENUS.register(modBus);
-        ModTabs.TABS.register(modBus);
-        modBus.addListener(ModNetwork::register);
+        init();
+        Registrar.attach(modBus);
+        modBus.addListener(Network::attach);
+        TestRegistry.attach(modBus);
+    }
+    //?}
+
+    //? if forge {
+    /*public Patchbay() {
+        var modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        init();
+        Registrar.attach(modBus);
+        Network.attach();
+        TestRegistry.attach(modBus);
+    }
+    *///?}
+
+    private static void init() {
+        ModBlocks.init();
+        ModItems.init();
+        ModDataComponents.init();
+        ModBlockEntities.init();
+        ModMenus.init();
+        ModTabs.init();
+        ModNetwork.init();
         Probes.registerBuiltIn();
         // lambdy, a nie referencje do metod: klasy integracji ładują się dopiero przy wywołaniu
-        ifLoaded("create", () -> CreateCompat.init(modBus));
-        ifLoaded("mekanism", () -> MekanismCompat.init(modBus));
-        ifLoaded("ae2", () -> Ae2Compat.init(modBus));
-        ifLoaded("refinedstorage", () -> RefinedStorageCompat.init(modBus));
+        //? if create
+        ifLoaded("create", () -> CreateCompat.init());
+        //? if mekanism
+        ifLoaded("mekanism", () -> MekanismCompat.init());
+        //? if ae2
+        ifLoaded("ae2", () -> Ae2Compat.init());
+        //? if refinedstorage
+        ifLoaded("refinedstorage", () -> RefinedStorageCompat.init());
+        //? if refinedstorage1
+        /*ifLoaded("refinedstorage", () -> RefinedStorage1Compat.init());*/
         // sama integracja z KubeJS zaczyna się w kubejs.plugins.txt
-        ifLoaded("kubejs", () -> modBus.addListener((RegisterGameTestsEvent event) -> event.register(KubeJSTests.class)));
+        //? if kubejs
+        ifLoaded("kubejs", () -> TestRegistry.add(KubeJSTests.class));
+        TestRegistry.init();
     }
 
     private static void ifLoaded(String modId, Runnable init) {
-        if (ModList.get().isLoaded(modId)) {
+        if (Platform.isLoaded(modId)) {
             init.run();
         }
     }
 
     public static ResourceLocation id(String path) {
+        //? if >=1.20.5
         return ResourceLocation.fromNamespaceAndPath(MODID, path);
+        //? if <1.20.5
+        /*return new ResourceLocation(MODID, path);*/
     }
 }

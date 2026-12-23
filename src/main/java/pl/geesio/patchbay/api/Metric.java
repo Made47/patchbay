@@ -2,9 +2,7 @@ package pl.geesio.patchbay.api;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -17,8 +15,12 @@ public record Metric(ResourceLocation adapter, String key) {
             Codec.STRING.fieldOf("key").forGetter(Metric::key)
     ).apply(i, Metric::new));
 
-    public static final StreamCodec<ByteBuf, Metric> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, Metric::adapter,
-            ByteBufCodecs.STRING_UTF8, Metric::key,
-            Metric::new);
+    public static Metric read(FriendlyByteBuf buffer) {
+        return new Metric(buffer.readResourceLocation(), buffer.readUtf());
+    }
+
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeResourceLocation(adapter);
+        buffer.writeUtf(key);
+    }
 }

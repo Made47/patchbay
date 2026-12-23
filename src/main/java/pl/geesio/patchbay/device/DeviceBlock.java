@@ -4,31 +4,34 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
-import pl.geesio.patchbay.link.Links;
+
+import pl.geesio.patchbay.platform.MachineBlock;
+//? if >=26.1 {
+/*import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+*///?} else {
+import net.minecraft.world.level.LevelAccessor;
+//?}
 
 /**
  * Płytka przyczepiona do ścianki maszyny. FACING wskazuje kierunek od maszyny,
  * czyli maszyna stoi po stronie przeciwnej.
  */
-public abstract class DeviceBlock extends BaseEntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+public abstract class DeviceBlock extends MachineBlock {
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
     private final VoxelShape[] shapes = new VoxelShape[6];
 
@@ -66,50 +69,48 @@ public abstract class DeviceBlock extends BaseEntityBlock {
 
     /** Maszyny często nie mają pełnych ścianek, więc wystarczy dowolny blok, którego nie da się zastąpić. */
     @Override
-    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+    public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockState support = level.getBlockState(supportPos(pos, state));
         return !support.canBeReplaced() && !(support.getBlock() instanceof DeviceBlock);
     }
 
+    //? if >=26.1 {
+    /*@Override
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
+                                  BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+        return isDetached(state, direction, level, pos) ? Blocks.AIR.defaultBlockState()
+                : super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
+    }
+    *///?} else {
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
-                                     LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        if (direction == state.getValue(FACING).getOpposite() && !state.canSurvive(level, pos)) {
-            return Blocks.AIR.defaultBlockState();
-        }
-        return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
+                                  LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return isDetached(state, direction, level, pos) ? Blocks.AIR.defaultBlockState()
+                : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+    }
+    //?}
+
+    private static boolean isDetached(BlockState state, Direction direction, LevelReader level, BlockPos pos) {
+        return direction == state.getValue(FACING).getOpposite() && !state.canSurvive(level, pos);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shapes[state.getValue(FACING).ordinal()];
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
-    }
-
-    @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
     }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new DeviceBlockEntity(pos, state);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock())) {
-            Links.unlinkDevice(level, pos);
-        }
-        super.onRemove(state, level, pos, newState, moved);
     }
 }

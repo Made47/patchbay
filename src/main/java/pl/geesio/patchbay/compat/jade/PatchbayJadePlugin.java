@@ -14,8 +14,8 @@ import snownee.jade.api.WailaPlugin;
 public class PatchbayJadePlugin implements IWailaPlugin {
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(CabinetProvider.INSTANCE, CabinetBlockEntity.class);
-        registration.registerBlockDataProvider(DeviceProvider.INSTANCE, DeviceBlockEntity.class);
+        registration.registerBlockDataProvider(CabinetProvider.Data.INSTANCE, CabinetBlockEntity.class);
+        registration.registerBlockDataProvider(DeviceProvider.Data.INSTANCE, DeviceBlockEntity.class);
     }
 
     @Override
