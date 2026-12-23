@@ -24,6 +24,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /*import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 *///?}
+//? if fabric
+/*import net.minecraft.core.registries.BuiltInRegistries;*/
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -32,7 +34,8 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** Rejestracja obiektów moda. Zwraca dostawców, bo NeoForge tworzy obiekty dopiero podczas swojego zdarzenia. */
+/** Rejestracja obiektów moda. Zwraca dostawców, bo NeoForge tworzy obiekty dopiero podczas swojego zdarzenia;
+ * Fabric tworzy je od razu. */
 public final class Registrar {
     private Registrar() {}
 
@@ -54,6 +57,11 @@ public final class Registrar {
                 r -> DeferredRegister.create(registry, Patchbay.MODID));
         return register.register(name, () -> factory.apply(key));
         //?}
+        //? if fabric {
+        /*var target = (Registry<T>) BuiltInRegistries.REGISTRY./^? if >=26.1 {^//^getValue(registry.identifier())^//^?} else {^/get(registry.location())/^?}^/;
+        V value = Registry.register(target, key, factory.apply(key));
+        return () -> value;
+        *///?}
     }
 
     public static <B extends Block> Supplier<B> block(String name, Function<BlockBehaviour.Properties, B> factory,
@@ -75,7 +83,9 @@ public final class Registrar {
             String name, BiFunction<BlockPos, BlockState, E> factory, Supplier<? extends Block>... blocks) {
         return register(Registries.BLOCK_ENTITY_TYPE, name, key -> {
             Block[] valid = Arrays.stream(blocks).map(Supplier::get).toArray(Block[]::new);
-            //? if >=26.1
+            //? if fabric && >=26.1
+            /*return net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.<E>create(factory::apply, valid).build();*/
+            //? if !fabric && >=26.1
             /*return new BlockEntityType<>(factory::apply, java.util.Set.of(valid));*/
             //? if <26.1
             return BlockEntityType.Builder.<E>of(factory::apply, valid).build(null);

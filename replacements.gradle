@@ -1,0 +1,10 @@
+stonecutter {
+    // Klasy, które tylko zmieniły nazwę lub miejsce. Pozostałe różnice opisują warunki //? w kodzie.
+    replacements.string(eval(current.version, '>=26.1')) {
+        replace 'net.minecraft.resources.ResourceLocation', 'net.minecraft.resources.Identifier'
+        replace 'ResourceLocation', 'Identifier'
+        replace 'net.minecraft.client.gui.GuiGraphics', 'net.minecraft.client.gui.GuiGraphicsExtractor'
+        replace 'GuiGraphics ', 'GuiGraphicsExtractor '
+        replace 'Mth.clamp(', 'Math.clamp('
+    }
+}

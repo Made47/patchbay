@@ -1,0 +1,174 @@
+// Build jednej wersji gry na Fabric. Numery wersji i lista integracji: versions/<wersja>/gradle.properties.
+buildscript {
+    repositories {
+        // Dla nestedJars: Loom nie pozwala użyć repozytoriów projektu, zanim sam skończy konfigurację.
+        maven {
+            url = "https://api.modrinth.com/maven"
+            content {
+                includeGroup "maven.modrinth"
+            }
+        }
+    }
+}
+plugins {
+    id 'java-library'
+}
+
+var mc = stonecutter.current.version
+// Od 26.1 gra nie jest zaciemniona, więc Loom nie musi niczego przemianowywać.
+var remap = stonecutter.eval(mc, '<26.1')
+apply plugin: remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+var mod = { String configuration -> remap ? 'mod' + configuration.capitalize() : configuration }
+var integrations = project.properties.findAll { it.key.startsWith('mod.') }
+        .collectEntries { [it.key.substring(4), it.value.split(',').collect { id -> id.count(':') > 1 ? id : "maven.modrinth:$id".toString() }] }
+
+version = "${mod_version}+${mc}-fabric"
+group = mod_group_id
+base.archivesName = mod_id
+apply from: rootProject.file('resources.gradle')
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+
+stonecutter {
+    constants.put('neoforge', false)
+    constants.put('forge', false)
+    constants.put('fabric', true)
+    for (name in ['create', 'mekanism', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
+        constants.put(name, integrations.containsKey(name))
+    }
+}
+apply from: rootProject.file('replacements.gradle')
+
+repositories {
+    // Integracje
+    maven {
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
+}
+
+// Biblioteki, które mody na Fabric noszą w swoich jarach (META-INF/jars), także zagnieżdżone głębiej.
+// Z kilku wersji tej samej zostaje najnowsza, a to, co jest już w Fabric API i loaderze, odpada.
+var nestedJars = { Collection<String> notations ->
+    var root = rootProject.file('.gradle/nested')
+    var newest = [:]
+    var queue = new ArrayDeque<File>(notations.toUnique().collect {
+        buildscript.configurations.detachedConfiguration(buildscript.dependencies.create(it)).setTransitive(false).singleFile
+    })
+    while (queue) {
+        var jar = queue.poll()
+        new java.util.zip.ZipFile(jar).withCloseable { zip ->
+            zip.entries().findAll { it.name ==~ /META-INF\/jars\/[^\/]+\.jar/ }.each { entry ->
+                var file = new File(root, "${Long.toHexString(entry.crc)}/${entry.name.split('/').last()}")
+                if (file.length() != entry.size) {
+                    file.parentFile.mkdirs()
+                    file.bytes = zip.getInputStream(entry).bytes
+                }
+                var info = new java.util.zip.ZipFile(file).withCloseable { inner ->
+                    new groovy.json.JsonSlurper().parse(inner.getInputStream(inner.getEntry('fabric.mod.json')))
+                }
+                if (info.id == 'mixinextras' || info.id == 'team_reborn_energy' || info.id ==~ /fabric-.*-v\d+|fabric-api.*/) {
+                    return
+                }
+                var numbers = info.version.findAll(/\d+/)*.toBigInteger()
+                var known = newest[info.id]
+                var difference = known == null ? 1 : [numbers, known.numbers].transpose().findResult { (it[0] <=> it[1]) ?: null } ?: 0
+                if (difference > 0) {
+                    newest[info.id] = [numbers: numbers, file: file]
+                    queue.add(file)
+                }
+            }
+        }
+    }
+    newest.values()*.file
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    if (remap) {
+        mappings loom.officialMojangMappings()
+    }
+    add(mod('implementation'), "net.fabricmc:fabric-loader:${fabric_loader_version}")
+    add(mod('implementation'), "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
+    // Energia w modach na Fabric; mała biblioteka, którą każdy mod nosi w swoim jarze.
+    add(mod('implementation'), "teamreborn:energy:${energy_version}") { transitive = false }
+    include "teamreborn:energy:${energy_version}"
+
+    // Integracje są opcjonalne: tylko do kompilacji, bez zależności przechodnich.
+    // -Pwith=ae2,jei dodaje wybrane mody do uruchamianej gry, a -Pwith=all wszystkie poza JEI, REI i EMI.
+    integrations.values().flatten().each { add(mod('compileOnly'), it) { transitive = false } }
+    add(mod('compileOnly'), files(nestedJars(integrations.values().flatten())))
+    var viewers = ['jei', 'emi', 'rei']
+    var wanted = (project.findProperty('with') ?: '').split(',').findAll { it }
+    if (wanted == ['all']) {
+        wanted = integrations.keySet() - viewers
+    }
+    // Gradle czyta skrypty wszystkich wersji, więc brak integracji jest błędem dopiero przy uruchamianiu gry.
+    var missing = wanted.findAll { !integrations.containsKey(it) }
+    if (missing) {
+        var message = "Integracji ${missing.join(', ')} nie ma dla ${project.name}. Dostępne: ${integrations.keySet().join(', ')}".toString()
+        tasks.matching { it.name.startsWith('run') }.configureEach { doFirst { throw new GradleException(message) } }
+    }
+    (wanted - missing).each { name ->
+        integrations[name].each { add(mod('runtimeOnly'), it) { transitive = false } }
+    }
+    if (remap) {
+        // przemianowane mody tracą swoje biblioteki; w nowszych wersjach gry loader sam je znajduje w środku
+        add('modRuntimeOnly', files(nestedJars((wanted - missing).collectMany { integrations[it] })))
+    }
+}
+
+loom {
+    runs {
+        configureEach {
+            runDir = 'run'
+        }
+        // Uruchamia wszystkie testy z pakietu gametest i kończy pracę.
+        register('gameTestServer') {
+            server()
+            property 'fabric-api.gametest'
+            runDir = 'build/gametest'
+        }
+    }
+}
+
+apply from: rootProject.file('sources.gradle')
+
+// Podstawia wartości z gradle.properties do fabric.mod.json.
+var suggested = integrations.keySet().findAll { it != 'refinedstorage1' }.sort()
+var entrypoints = [
+        main  : ['pl.geesio.patchbay.Patchbay'],
+        client: ['pl.geesio.patchbay.client.PatchbayClient'],
+]
+if (remap) entrypoints.server = ['pl.geesio.patchbay.gametest.TestRegistry::keepOwnTests']
+if (integrations.containsKey('jade')) entrypoints.jade = ['pl.geesio.patchbay.compat.jade.PatchbayJadePlugin']
+if (integrations.containsKey('jei')) entrypoints.jei_mod_plugin = ['pl.geesio.patchbay.compat.viewer.PatchbayJeiPlugin']
+if (integrations.containsKey('emi')) entrypoints.emi = ['pl.geesio.patchbay.compat.viewer.PatchbayEmiPlugin']
+if (integrations.containsKey('rei')) entrypoints.rei_client = ['pl.geesio.patchbay.compat.viewer.PatchbayReiPlugin']
+var metadata = [
+        schemaVersion: 1,
+        id           : mod_id,
+        version      : mod_version,
+        name         : mod_name,
+        description  : 'Probes, relays and a control cabinet: rule-based factory control across tech mods.',
+        authors      : ['Geesio'],
+        contact      : [sources: 'https://github.com/Made47/patchbay'],
+        license      : mod_license,
+        environment  : '*',
+        entrypoints  : entrypoints,
+        depends      : [minecraft: mc, fabricloader: ">=${fabric_loader_version}".toString(), 'fabric-api': ">=${fabric_api_version}".toString(), java: ">=${java_version}".toString()],
+        suggests     : suggested.collectEntries { [it, '*'] },
+]
+var metadataText = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata))
+tasks.named('processResources') {
+    inputs.property('metadata', metadataText)
+    var target = new File(destinationDir, 'fabric.mod.json')
+    doLast { target.setText(metadataText, 'UTF-8') }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '2000'
+}

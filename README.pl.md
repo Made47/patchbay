@@ -1,4 +1,4 @@
-# Patchbay (NeoForge 1.20.1 – 26.4.1)
+# Patchbay (NeoForge i Fabric, 1.20.1 – 26.4.1)
 
 *[English version: README.md](README.md)*
 
@@ -20,8 +20,18 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 | 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
 | 26.4.1 | 26.4.1.5-beta | AE2, Jade, JEI, REI |
 
-Pobierz jar z numerem swojej wersji Minecrafta w nazwie i użyj podanej wersji NeoForge lub nowszej. Funkcje są wszędzie
-te same; integracji brakuje tam, gdzie drugi mod nie miał wydania dla danej wersji Minecrafta.
+| Minecraft | Fabric API | Integracje |
+|---|---|---|
+| 1.20.1 | 0.92.13 | Create, AE2, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 0.116.19 | Refined Storage 2, Jade, JEI, REI, EMI |
+| 26.1.2 | 0.155.5 | Refined Storage 2, Jade, JEI, REI |
+| 26.3 | 0.170.0 | Jade, JEI, REI |
+| 26.4 | 0.169.4 | Jade, JEI, REI |
+| 26.4.1 | 0.170.1 | Jade, JEI, REI |
+
+Pobierz jar ze swoją wersją Minecrafta i loaderem w nazwie i użyj podanej wersji NeoForge albo Fabric API lub nowszej.
+Na Fabric potrzebny jest też Fabric Loader 0.20.1. Funkcje są wszędzie te same; integracji brakuje tam, gdzie drugi mod
+nie miał wydania dla danej wersji Minecrafta i loadera.
 
 ## Zawartość
 
@@ -70,7 +80,7 @@ najwyżej 8 × 6 bloków.
 Wszystkie są opcjonalne. Patchbay działa bez żadnego z tych modów. Wersje testowane na innych wersjach Minecrafta są
 w `versions/*/gradle.properties`.
 
-| Mod | Co dodaje | Testowane na 1.21.1 |
+| Mod | Co dodaje | Testowane na NeoForge 1.21.1 |
 |---|---|---|
 | Create | prędkość i obciążenie sieci kinetycznej | 6.0.11 |
 | Mekanism | chemikalia i temperatura | 10.7.20 |
@@ -127,11 +137,12 @@ Funkcja wartości zwraca liczbę, `[ilość, pojemność]` albo `null`, gdy nie 
 albo `null`, a `Patchbay.metrics(level, pos)` wymienia wszystko, co ta sonda odczytuje. Skrypty startowe wymagają restartu gry.
 
 ### Adaptery dla innych modów
-Każdy mod udostępniający standardowe capabilities NeoForge (przedmioty, płyny, energia) działa bez adaptera.
+Każdy mod, który udostępnia przedmioty, płyny lub energię w standardowy sposób, działa bez adaptera: przez capabilities
+na NeoForge, a przez Transfer API i Team Reborn Energy na Fabric.
 Dla innych danych zaimplementuj `ProbeAdapter` z `pl.geesio.patchbay.api` i zarejestruj go przez
-`ProbeAdapters.register` w konstruktorze moda. Adapter, który rzuci wyjątek, trafia do logu i zostaje wyłączony
+`ProbeAdapters.register` w konstruktorze moda (na Fabric w `onInitialize`). Adapter, który rzuci wyjątek, trafia do logu i zostaje wyłączony
 do restartu, a pozostałe działają dalej.
-`RuleChangedEvent` na szynie zdarzeń NeoForge zgłasza każdą zmianę stanu reguły.
+`RuleChangedEvent` zgłasza każdą zmianę stanu reguły: na szynie zdarzeń NeoForge, a na Fabric przez `RuleChangedEvent.EVENT`.
 
 ## Plan
 - [x] Bloki, łącznik, połączenia
@@ -142,11 +153,12 @@ do restartu, a pozostałe działają dalej.
 - [x] Mekanism, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Łączenie monitorów
 - [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 i 26.4.1
-- [ ] Fabric
+- [x] Fabric dla tych samych wersji Minecrafta
 
 ## Budowanie
 Do uruchomienia Gradle potrzebne jest **JDK 25**; JDK 17 i 21 dla starszych wersji Minecrafta Gradle pobiera sam.
-`<wersja>` to `1.20.1-neoforge`, `1.21.1-neoforge`, `26.1.2-neoforge`, `26.3-neoforge`, `26.4-neoforge` albo `26.4.1-neoforge`.
+`<wersja>` to `1.20.1-neoforge`, `1.21.1-neoforge`, `26.1.2-neoforge`, `26.3-neoforge`, `26.4-neoforge` albo `26.4.1-neoforge`,
+lub to samo z końcówką `-fabric`.
 
 | Polecenie | Efekt |
 |---|---|
@@ -155,6 +167,7 @@ Do uruchomienia Gradle potrzebne jest **JDK 25**; JDK 17 i 21 dla starszych wers
 | `./gradlew :<wersja>:runClient` | gra z modem |
 | `./gradlew :<wersja>:runGameTestServer` | testy w grze |
 | `./gradlew :<wersja>:runGameTestServer -Pwith=all` | testy ze wszystkimi integracjami poza JEI, REI i EMI; `-Pwith=ae2,jei` wybiera pojedyncze (działa też z `runClient`) |
+| `./gradlew -Ponly=<wersja> …` | przygotowuje tylko tę wersję, co bardzo skraca pierwsze uruchomienie |
 | `python3 tools/gen_assets.py` | ponowne wygenerowanie zasobów i danych (wymaga Pillow) |
 
 Wszystkie wersje mają wspólny kod w `src/`; różnice oznaczają komentarze [Stonecuttera](https://stonecutter.kikugie.dev/)

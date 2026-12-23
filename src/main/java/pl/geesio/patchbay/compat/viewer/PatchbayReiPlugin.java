@@ -7,6 +7,7 @@ import me.shedaniel.rei.api.client.gui.drag.DraggedAcceptorResult;
 import me.shedaniel.rei.api.client.gui.drag.DraggingContext;
 import me.shedaniel.rei.api.client.plugins.REIClientPlugin;
 import me.shedaniel.rei.api.client.registry.screen.ScreenRegistry;
+//? if !fabric
 import me.shedaniel.rei.forge.REIPluginClient;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.Rect2i;
@@ -15,6 +16,7 @@ import pl.geesio.patchbay.client.LinkedScreen;
 import java.util.stream.Stream;
 
 /** Klasę ładuje tylko REI. */
+//? if !fabric
 @REIPluginClient
 public class PatchbayReiPlugin implements REIClientPlugin {
     @Override

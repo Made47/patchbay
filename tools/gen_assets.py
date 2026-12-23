@@ -102,7 +102,7 @@ def textures():
     d.rectangle((2, 2, 13, 12), fill=EDGE)
     d.line([(3, 10), (5, 8), (7, 9), (9, 5), (12, 4)], fill=TEAL)
     d.point((13, 14), fill=COPPER)
-    save(img, "item", "monitor")
+    save(img, "block", "monitor_item")
 
     img, d = panel(DARK)                       # w świecie treść rysuje MonitorRenderer
     for joined in monitor_joints():            # bez ramki po stronach połączonych z innym monitorem
@@ -177,7 +177,7 @@ def models():
     for name, scale in (("probe", 1.7), ("relay", 1.7), ("monitor", 0.9)):
         write_json(ASSETS / f"models/item/{name}.json", {      # w ekwipunku przodem do gracza
             "parent": f"patchbay:block/{name}",
-            **({"textures": {"front": "patchbay:item/monitor"}} if name == "monitor" else {}),
+            **({"textures": {"front": "patchbay:block/monitor_item"}} if name == "monitor" else {}),
             "display": {"gui": {"rotation": [90, 180, 0], "scale": [scale] * 3}}})
     write_json(ASSETS / "models/item/linker.json", {
         "parent": "minecraft:item/handheld", "textures": {"layer0": "patchbay:item/linker"}})

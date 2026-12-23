@@ -5,7 +5,10 @@ import groovy.json.JsonSlurper
 def newItems = stonecutter.eval(stonecutter.current.version, '>=26.1')
 def newLoot = stonecutter.eval(stonecutter.current.version, '>=26.3')
 def old = stonecutter.eval(stonecutter.current.version, '<1.20.5')
-def oldTags = old && project.name.endsWith('-neoforge') ? 'forge:' : 'c:'
+// w 1.20.1 każdy loader miał własne nazwy wspólnych tagów: forge:ingots/iron, c:iron_ingots
+def oldTag = project.name.endsWith('-fabric')
+        ? { String tag -> tag.replace('gems/quartz', 'quartz').replaceFirst(~/^c:(\w+)\/(\w+)$/, 'c:$2_$1') }
+        : { String tag -> tag.replace('c:', 'forge:') }
 def modId = mod_id
 
 tasks.named('processResources') {
@@ -32,7 +35,7 @@ tasks.named('processResources') {
         if (old) {
             edit("data/$modId/recipes") { recipe ->
                 recipe.result = [item: recipe.result.id, count: recipe.result.count]
-                recipe.key.each { key, value -> if (value.tag) value.tag = value.tag.replace('c:', oldTags) }
+                recipe.key.each { key, value -> if (value.tag) value.tag = oldTag(value.tag) }
             }
             new File(output, 'pack.mcmeta').setText(JsonOutput.toJson([pack: [description: modId, pack_format: 15]]), 'UTF-8')
         }

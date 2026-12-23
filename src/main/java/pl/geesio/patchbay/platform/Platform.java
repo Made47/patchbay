@@ -16,6 +16,11 @@ import net.neoforged.fml.loading.FMLEnvironment;
 /*import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 *///?}
+//? if fabric {
+/*import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
+import net.fabricmc.loader.api.FabricLoader;
+*///?}
 
 /**
  * Drobne różnice między wersjami gry i loaderami. Cały kod zależny od wersji powinien trafiać do tego pakietu,
@@ -27,6 +32,8 @@ public final class Platform {
     public static boolean isLoaded(String modId) {
         //? if !fabric
         return ModList.get().isLoaded(modId);
+        //? if fabric
+        /*return FabricLoader.getInstance().isModLoaded(modId);*/
     }
 
     /** Czy gra działa z kodu źródłowego; tylko wtedy rejestrujemy testy. */
@@ -35,6 +42,8 @@ public final class Platform {
         /*return !FMLEnvironment.isProduction();*/
         //? if !fabric && <26.1
         return !FMLEnvironment.production;
+        //? if fabric
+        /*return FabricLoader.getInstance().isDevelopmentEnvironment();*/
     }
 
     /** Krótka wiadomość nad paskiem przedmiotów. */
@@ -54,8 +63,12 @@ public final class Platform {
     }
 
     public static Component fluidName(Fluid fluid) {
-        //? if !fabric
-        return fluid/*? if <26.4 {*/.getFluidType()/*?}*/.getDescription();
+        //? if !fabric && >=26.4
+        /*return fluid.getDescription();*/
+        //? if !fabric && <26.4
+        return fluid.getFluidType().getDescription();
+        //? if fabric
+        /*return FluidVariantAttributes.getName(FluidVariant.of(fluid));*/
     }
 
     /** Wiadro z płynem, używane jako jego ikona. */

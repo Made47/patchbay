@@ -1,7 +1,8 @@
 pluginManagement {
     repositories {
-        gradlePluginPortal()
+        maven { url = 'https://maven.fabricmc.net' }
         maven { url = 'https://maven.neoforged.net/releases' }
+        gradlePluginPortal()
     }
 }
 
@@ -11,11 +12,20 @@ plugins {
 }
 rootProject.name = 'patchbay'
 
-// Jedno źródło kodu dla wszystkich wersji gry; różnice zapisują komentarze Stonecuttera (//? if ...).
+// Jedno źródło kodu dla wszystkich wersji gry i loaderów; różnice zapisują komentarze Stonecuttera (//? if ...).
+// -Ponly=26.3-fabric pomija resztę: Loom przygotowuje każdą wersję gry na Fabric już przy starcie Gradle.
+var only = providers.gradleProperty('only').orNull
+var versions = ['1.20.1', '1.21.1', '26.1.2', '26.3', '26.4', '26.4.1'].collectMany { mc ->
+    [[name: "$mc-neoforge".toString(), mc: mc, script: 'neoforge.gradle'], [name: "$mc-fabric".toString(), mc: mc, script: 'fabric.gradle']]
+}
+if (only && !versions.any { it.name == only }) {
+    throw new GradleException("Nie ma wersji ${only}. Dostępne: ${versions*.name.join(', ')}")
+}
 stonecutter {
     create(rootProject) {
-        for (mc in ['1.20.1', '1.21.1', '26.1.2', '26.3', '26.4', '26.4.1']) {
-            version("$mc-neoforge", mc).buildscript = 'neoforge.gradle'
+        // wersja, w której zapisany jest kod w src/, musi być zawsze
+        for (v in versions.findAll { !only || it.name in [only, '1.21.1-neoforge'] }) {
+            version(v.name, v.mc).buildscript = v.script
         }
         vcsVersion = '1.21.1-neoforge'
     }

@@ -29,11 +29,20 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
-//?} else {
+//?}
+//? if forge {
 /*import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.items.ItemHandlerHelper;
+*///?}
+//? if fabric {
+/*import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 *///?}
 import pl.geesio.patchbay.rule.Rule;
 import pl.geesio.patchbay.rule.Rule.Comparison;
@@ -119,7 +128,7 @@ public final class CreateTests {
         });
     }
 
-    /** Magazyny Create działają bez adaptera, przez zwykłe capabilities. */
+    /** Magazyny Create działają bez adaptera, przez zwykłe API loadera. */
     @ModTest
     public static void readsVaultAndTank(GameTestHelper helper) {
         BlockPos vault = new BlockPos(2, 1, 3);
@@ -130,12 +139,23 @@ public final class CreateTests {
         helper.setBlock(tank.above(), probe());
         helper.runAfterDelay(10, () -> {
             var level = helper.getLevel();
-            var items = Storages.find(new ProbeContext(level, helper.absolutePos(vault), Direction.UP),
+            var vaultContext = new ProbeContext(level, helper.absolutePos(vault), Direction.UP);
+            var tankContext = new ProbeContext(level, helper.absolutePos(tank), Direction.UP);
+            //? if !fabric {
+            var items = Storages.find(vaultContext,
                     /*? if neoforge {*/Capabilities.ItemHandler.BLOCK/*?} else {*//*ForgeCapabilities.ITEM_HANDLER*//*?}*/, Direction.UP);
             ItemHandlerHelper.insertItem(items, new ItemStack(Items.IRON_INGOT, 40), false);
-            var fluids = Storages.find(new ProbeContext(level, helper.absolutePos(tank), Direction.UP),
+            var fluids = Storages.find(tankContext,
                     /*? if neoforge {*/Capabilities.FluidHandler.BLOCK/*?} else {*//*ForgeCapabilities.FLUID_HANDLER*//*?}*/, Direction.UP);
             fluids.fill(new FluidStack(Fluids.WATER, 3000), FluidAction.EXECUTE);
+            //?}
+            //? if fabric {
+            /*try (Transaction transaction = Transaction.openOuter()) {
+                Storages.find(vaultContext, ItemStorage.SIDED, Direction.UP).insert(ItemVariant.of(Items.IRON_INGOT), 40, transaction);
+                Storages.find(tankContext, FluidStorage.SIDED, Direction.UP).insert(FluidVariant.of(Fluids.WATER), 3 * FluidConstants.BUCKET, transaction);
+                transaction.commit();
+            }
+            *///?}
 
             Reading iron = Probes.read(level, helper.absolutePos(vault.above()),
                     ItemAdapter.INSTANCE.metric("minecraft:iron_ingot"));

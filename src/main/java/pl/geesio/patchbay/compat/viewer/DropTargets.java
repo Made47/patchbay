@@ -6,6 +6,8 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 //? if forge
 /*import net.minecraftforge.fluids.FluidStack;*/
+//? if fabric
+/*import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;*/
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.client.LinkedScreen;
 
@@ -33,6 +35,9 @@ final class DropTargets {
         if (ingredient instanceof ItemStack stack) {
             return stack.getItem();
         }
+        //? if !fabric
         return ingredient instanceof FluidStack fluid ? fluid.getFluid() : ingredient;
+        //? if fabric
+        /*return ingredient instanceof FluidVariant fluid ? fluid.getFluid() : ingredient;*/
     }
 }

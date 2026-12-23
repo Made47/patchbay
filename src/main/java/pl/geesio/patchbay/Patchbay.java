@@ -8,6 +8,7 @@ import pl.geesio.patchbay.network.ModNetwork;
 import pl.geesio.patchbay.platform.Network;
 import pl.geesio.patchbay.platform.Platform;
 import pl.geesio.patchbay.platform.Registrar;
+import pl.geesio.patchbay.platform.ToolItem;
 import pl.geesio.patchbay.probe.Probes;
 import pl.geesio.patchbay.registry.ModBlockEntities;
 import pl.geesio.patchbay.registry.ModBlocks;
@@ -35,11 +36,13 @@ import net.neoforged.fml.common.Mod;
 /*import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 *///?}
+//? if fabric
+/*import net.fabricmc.api.ModInitializer;*/
 
 /** Patchbay - sondy, przekaźniki i szafa sterownicza spinające maszyny z różnych modów. */
 //? if !fabric
 @Mod(Patchbay.MODID)
-public class Patchbay {
+public class Patchbay /*? if fabric {*//*implements ModInitializer *//*?}*/{
     public static final String MODID = "patchbay";
     public static final Logger LOGGER = LogUtils.getLogger();
 
@@ -59,6 +62,16 @@ public class Patchbay {
         Registrar.attach(modBus);
         Network.attach();
         TestRegistry.attach(modBus);
+    }
+    *///?}
+
+    //? if fabric {
+    /*@Override
+    public void onInitialize() {
+        init();
+        Network.attach();
+        ToolItem.attach();
+        TestRegistry.attach();
     }
     *///?}
 

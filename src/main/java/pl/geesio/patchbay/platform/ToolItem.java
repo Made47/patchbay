@@ -17,6 +17,8 @@ import java.util.function.Consumer;
 *///?} else {
 import java.util.List;
 //?}
+//? if fabric
+/*import net.fabricmc.fabric.api.event.player.UseBlockCallback;*/
 
 /** Narzędzie, które reaguje na kliknięcie przed blokiem. */
 public abstract class ToolItem extends Item {
@@ -38,6 +40,16 @@ public abstract class ToolItem extends Item {
         return useOnBlock(stack, context);
     }
     //?}
+
+    //? if fabric {
+    /*public static void attach() {
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            return !player.isSpectator() && stack.getItem() instanceof ToolItem tool
+                    ? tool.useOnBlock(stack, new UseOnContext(player, hand, hit)) : InteractionResult.PASS;
+        });
+    }
+    *///?}
 
     //? if >=26.1 {
     /*@Override

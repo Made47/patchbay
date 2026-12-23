@@ -1,0 +1,24 @@
+// Klasy integracji, których mod nie ma jeszcze wersji dla tej gry.
+sourceSets.main.java {
+    [create: 'Create', mekanism: 'Mekanism', ae2: 'Ae2', refinedstorage: 'RefinedStorage', refinedstorage1: 'RefinedStorage1', kubejs: 'KubeJS'].each { name, tests ->
+        if (!project.hasProperty('mod.' + name)) {
+            exclude "pl/geesio/patchbay/compat/${name}/**", "pl/geesio/patchbay/gametest/${tests}Tests.java"
+        }
+    }
+    [jade: 'jade/**', jei: 'viewer/PatchbayJeiPlugin.java', emi: 'viewer/PatchbayEmiPlugin.java', rei: 'viewer/PatchbayReiPlugin.java'].each { name, files ->
+        if (!project.hasProperty('mod.' + name)) {
+            exclude "pl/geesio/patchbay/compat/${files}"
+        }
+    }
+}
+
+// Skrypty dla testów z KubeJS; świat i ustawienia z run/ zostają nietknięte.
+var copyTestScripts = tasks.register("copyTestScripts", Copy) {
+    from rootProject.file("src/test/kubejs")
+    into layout.buildDirectory.dir("gametest/kubejs")
+}
+// Każdy przebieg testów zaczyna na czystym świecie; Minecraft 1.20.1 sam nie usuwa świata z poprzedniego.
+var deleteTestWorld = tasks.register("deleteTestWorld", Delete) {
+    delete layout.buildDirectory.dir("gametest/world")
+}
+tasks.named("runGameTestServer") { dependsOn copyTestScripts, deleteTestWorld }

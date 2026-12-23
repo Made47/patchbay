@@ -29,8 +29,10 @@ public class PatchbayEmiPlugin implements EmiPlugin {
 
     private static <T extends LinkedScreen<?>> void register(EmiRegistry registry, Class<T> type) {
         // EMI pomija ekrany bez slotów, chyba że samemu poda się wymiary okna
-        registry.addScreenBoundsProvider(type, screen ->
-                new Bounds(screen.getGuiLeft(), screen.getGuiTop(), screen.getXSize(), screen.getYSize()));
+        registry.addScreenBoundsProvider(type, screen -> {
+            Rect2i area = screen.area();
+            return new Bounds(area.getX(), area.getY(), area.getWidth(), area.getHeight());
+        });
         registry.addDragDropHandler(type, new Handler<>());
     }
 

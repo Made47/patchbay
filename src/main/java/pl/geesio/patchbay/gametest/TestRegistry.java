@@ -21,6 +21,14 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 /*import net.minecraftforge.event.RegisterGameTestsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 *///?}
+//? if fabric && <26.1
+/*import net.minecraft.gametest.framework.GameTestRegistry;*/
+//? if fabric && >=26.1 {
+/*import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+*///?}
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -34,7 +42,8 @@ import java.util.stream.Stream;
 
 /** Zgłasza testy grze. Każda wersja robi to inaczej, więc same testy mają własną adnotację {@link ModTest}. */
 public final class TestRegistry {
-    private TestRegistry() {}
+    /** Publiczny, bo starsze wersje gry tworzą obiekt klasy, w której szukają testów. */
+    public TestRegistry() {}
 
     private record Test(String name, int ticks, Consumer<GameTestHelper> body) {}
 
@@ -68,6 +77,11 @@ public final class TestRegistry {
     }
 
     public static void init() {
+        //? if fabric {
+        /*if (Platform.isDevelopment()) {
+            FabricTests.init();
+        }
+        *///?}
         //? if >=26.1 {
         /*if (Platform.isDevelopment()) {
             tests().forEach(test -> Registrar.register(Registries.TEST_FUNCTION, test.name(), key -> test.body()));
@@ -94,6 +108,43 @@ public final class TestRegistry {
         });
     }
     //?}
+
+    //? if fabric && >=26.1 {
+    /*public static void attach() {
+        if (!Platform.isDevelopment()) {
+            return;
+        }
+        DynamicRegistrySetupCallback.EVENT.register(view -> {
+            var instances = view.getOptional(Registries.TEST_INSTANCE).orElse(null);
+            var environments = view.getOptional(Registries.TEST_ENVIRONMENT).orElse(null);
+            if (instances == null || environments == null) {
+                return;
+            }
+            Holder<TestEnvironmentDefinition<?>> environment = Registry.registerForHolder(environments, Patchbay.id("default"), new TestEnvironmentDefinition.AllOf(List.of()));
+            for (Test test : tests()) {
+                Registry.register(instances, Patchbay.id(test.name()), new FunctionGameTestInstance(
+                        ResourceKey.create(Registries.TEST_FUNCTION, Patchbay.id(test.name())),
+                        new TestData<>(environment, Patchbay.id("empty"), test.ticks(), 0, true)));
+            }
+        });
+    }
+    *///?}
+
+    //? if fabric && <26.1 {
+    /*public static void attach() {
+        if (Platform.isDevelopment()) {
+            GameTestRegistry.register(TestRegistry.class);
+        }
+    }
+
+    /^* Wejście „server” z fabric.mod.json, czyli po starcie wszystkich modów: Fabric uruchamia też testy innych modów. ^/
+    public static void keepOwnTests() {
+        if (Platform.isDevelopment()) {
+            var own = generate().stream().map(TestFunction::/^? if >=1.20.5 {^/testName/^?} else {^//^getTestName^//^?}^/).toList();
+            GameTestRegistry.getAllTestFunctions().removeIf(test -> !own.contains(test./^? if >=1.20.5 {^/testName/^?} else {^//^getTestName^//^?}^/()));
+        }
+    }
+    *///?}
 
     //? if <26.1 {
     @GameTestGenerator

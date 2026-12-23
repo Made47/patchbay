@@ -12,6 +12,10 @@ import net.neoforged.neoforge.common.NeoForge;
 /*import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.Event;
 *///?}
+//? if fabric {
+/*import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
+*///?}
 
 import java.util.function.Consumer;
 
@@ -20,6 +24,14 @@ import java.util.function.Consumer;
  * Nie dotyczy pierwszego liczenia po wczytaniu świata ani po zmianie reguł.
  */
 public class RuleChangedEvent /*? if !fabric {*/extends Event /*?}*/{
+    //? if fabric {
+    /*public static final Event<Consumer<RuleChangedEvent>> EVENT = EventFactory.createArrayBacked(Consumer.class, listeners -> event -> {
+        for (Consumer<RuleChangedEvent> listener : listeners) {
+            listener.accept(event);
+        }
+    });
+    *///?}
+
     private final ServerLevel level;
     private final BlockPos cabinet;
     private final int index;
@@ -43,6 +55,8 @@ public class RuleChangedEvent /*? if !fabric {*/extends Event /*?}*/{
         NeoForge.EVENT_BUS.addListener(RuleChangedEvent.class, listener);
         //? if forge
         /*MinecraftForge.EVENT_BUS.addListener(listener);*/
+        //? if fabric
+        /*EVENT.register(listener);*/
     }
 
     /** Używa tego szafa; inne mody tylko odbierają zdarzenie. */
@@ -51,6 +65,8 @@ public class RuleChangedEvent /*? if !fabric {*/extends Event /*?}*/{
         NeoForge.EVENT_BUS.post(event);
         //? if forge
         /*MinecraftForge.EVENT_BUS.post(event);*/
+        //? if fabric
+        /*EVENT.invoker().accept(event);*/
     }
 
     public ServerLevel getLevel() {

@@ -1,4 +1,4 @@
-# Patchbay (NeoForge 1.20.1 – 26.4.1)
+# Patchbay (NeoForge and Fabric, 1.20.1 – 26.4.1)
 
 *[Polska wersja: README.pl.md](README.pl.md)*
 
@@ -21,8 +21,18 @@ relays switch machines on and off. All code and art are original.
 | 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
 | 26.4.1 | 26.4.1.5-beta | AE2, Jade, JEI, REI |
 
-Take the jar with your Minecraft version in its name, and that NeoForge version or a newer one. The features are the same
-everywhere; an integration is missing where the other mod had no release for that Minecraft version.
+| Minecraft | Fabric API | Integrations |
+|---|---|---|
+| 1.20.1 | 0.92.13 | Create, AE2, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 0.116.19 | Refined Storage 2, Jade, JEI, REI, EMI |
+| 26.1.2 | 0.155.5 | Refined Storage 2, Jade, JEI, REI |
+| 26.3 | 0.170.0 | Jade, JEI, REI |
+| 26.4 | 0.169.4 | Jade, JEI, REI |
+| 26.4.1 | 0.170.1 | Jade, JEI, REI |
+
+Take the jar with your Minecraft version and loader in its name, and that version of NeoForge or Fabric API, or a newer one.
+Fabric also needs Fabric Loader 0.20.1. The features are the same everywhere; an integration is missing where the other mod
+had no release for that Minecraft version and loader.
 
 ## Content
 
@@ -70,7 +80,7 @@ Monitors placed next to each other on the same surface join into one screen when
 All of them are optional. Patchbay works without any of these mods. The versions tested on other Minecraft versions are
 in `versions/*/gradle.properties`.
 
-| Mod | What it adds | Tested on 1.21.1 |
+| Mod | What it adds | Tested on NeoForge 1.21.1 |
 |---|---|---|
 | Create | speed and stress of a kinetic network | 6.0.11 |
 | Mekanism | chemicals and temperature | 10.7.20 |
@@ -86,7 +96,7 @@ A probe on a Create shaft, cogwheel or machine reads:
 - **network stress** in SU; as a percentage, anything above 100% means overstressed.
 
 Create vaults and tanks work like ordinary containers. A relay on a clutch stops everything behind it.
-Requires Create 6.0 or newer.
+Requires Create 6.0 or newer; on Fabric that is the separate mod Create Fabric.
 
 ### Mekanism
 A probe reads every chemical in a machine and its **temperature** in kelvins. Items, fluids and energy (in FE) are read
@@ -126,10 +136,11 @@ A metric function returns a number, `[amount, capacity]`, or `null` when there i
 and `Patchbay.metrics(level, pos)` lists everything that probe can read. Startup scripts need a game restart.
 
 ### Adapters for other mods
-Every mod that exposes the standard NeoForge item, fluid or energy capabilities works without an adapter.
+Every mod that exposes items, fluids or energy in the standard way works without an adapter: capabilities on NeoForge,
+the Transfer API and Team Reborn Energy on Fabric.
 For other data implement `ProbeAdapter` from `pl.geesio.patchbay.api` and register it with `ProbeAdapters.register`
-in your mod constructor. An adapter that throws is logged and disabled until restart; the others keep working.
-`RuleChangedEvent` on the NeoForge event bus reports every change of a rule's state.
+in your mod constructor (`onInitialize` on Fabric). An adapter that throws is logged and disabled until restart; the others keep working.
+`RuleChangedEvent` reports every change of a rule's state, on the NeoForge event bus or through `RuleChangedEvent.EVENT` on Fabric.
 
 ## Roadmap
 - [x] Blocks, linker, links
@@ -140,11 +151,12 @@ in your mod constructor. An adapter that throws is logged and disabled until res
 - [x] Mekanism, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Joined monitors
 - [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 and 26.4.1
-- [ ] Fabric
+- [x] Fabric for the same Minecraft versions
 
 ## Building
 Requires **JDK 25** to run Gradle; it downloads JDK 17 and 21 for older Minecraft versions by itself.
-`<version>` is one of `1.20.1-neoforge`, `1.21.1-neoforge`, `26.1.2-neoforge`, `26.3-neoforge`, `26.4-neoforge`, `26.4.1-neoforge`.
+`<version>` is one of `1.20.1-neoforge`, `1.21.1-neoforge`, `26.1.2-neoforge`, `26.3-neoforge`, `26.4-neoforge`, `26.4.1-neoforge`,
+or the same with `-fabric`.
 
 | Command | Result |
 |---|---|
@@ -153,6 +165,7 @@ Requires **JDK 25** to run Gradle; it downloads JDK 17 and 21 for older Minecraf
 | `./gradlew :<version>:runClient` | game with the mod |
 | `./gradlew :<version>:runGameTestServer` | in-game tests |
 | `./gradlew :<version>:runGameTestServer -Pwith=all` | tests with every integrated mod except JEI, REI and EMI; `-Pwith=ae2,jei` picks them one by one (also works with `runClient`) |
+| `./gradlew -Ponly=<version> …` | prepares only that version, which makes the first run much shorter |
 | `python3 tools/gen_assets.py` | regenerates assets and data (needs Pillow) |
 
 All versions share the code in `src/`; differences are marked with [Stonecutter](https://stonecutter.kikugie.dev/)

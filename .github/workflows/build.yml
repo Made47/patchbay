@@ -15,6 +15,12 @@ jobs:
           - 26.3-neoforge
           - 26.4-neoforge
           - 26.4.1-neoforge
+          - 1.20.1-fabric
+          - 1.21.1-fabric
+          - 26.1.2-fabric
+          - 26.3-fabric
+          - 26.4-fabric
+          - 26.4.1-fabric
     name: ${{ matrix.version }}
     steps:
       - name: Checkout repository
@@ -34,13 +40,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build
-        run: ./gradlew :${{ matrix.version }}:build
+        run: ./gradlew -Ponly=${{ matrix.version }} :${{ matrix.version }}:build
 
       - name: Run game tests
-        run: ./gradlew :${{ matrix.version }}:runGameTestServer
+        run: ./gradlew -Ponly=${{ matrix.version }} :${{ matrix.version }}:runGameTestServer
 
       - name: Run game tests with other mods
-        run: ./gradlew :${{ matrix.version }}:runGameTestServer -Pwith=all
+        run: ./gradlew -Ponly=${{ matrix.version }} :${{ matrix.version }}:runGameTestServer -Pwith=all
 
       - name: Upload jar
         uses: actions/upload-artifact@v4

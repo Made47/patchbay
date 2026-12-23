@@ -5,7 +5,10 @@ import com.refinedmods.refinedstorage.api.network.Network;
 import com.refinedmods.refinedstorage.api.network.storage.StorageNetworkComponent;
 import com.refinedmods.refinedstorage.api.storage.Actor;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
+//? if neoforge
 import com.refinedmods.refinedstorage.neoforge.api.RefinedStorageNeoForgeApi;
+//? if fabric
+/*import com.refinedmods.refinedstorage.fabric.api.RefinedStorageFabricApi;*/
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -65,9 +68,15 @@ public final class RefinedStorageTests {
     }
 
     private static Network network(GameTestHelper helper) {
+        //? if neoforge {
         var provider = helper.getLevel().getCapability(
                 RefinedStorageNeoForgeApi.INSTANCE.getNetworkNodeContainerProviderCapability(),
                 helper.absolutePos(STORAGE), Direction.UP);
+        //?}
+        //? if fabric {
+        /*var provider = RefinedStorageFabricApi.INSTANCE.getNetworkNodeContainerProviderLookup()
+                .find(helper.getLevel(), helper.absolutePos(STORAGE), Direction.UP);
+        *///?}
         return provider.getContainers().iterator().next().getNode().getNetwork();
     }
 }

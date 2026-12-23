@@ -1,7 +1,7 @@
 {
   "parent": "patchbay:block/monitor",
   "textures": {
-    "front": "patchbay:item/monitor"
+    "front": "patchbay:block/monitor_item"
   },
   "display": {
     "gui": {

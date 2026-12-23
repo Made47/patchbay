@@ -11,11 +11,15 @@ import com.refinedmods.refinedstorage.common.api.support.network.InWorldNetworkN
 import com.refinedmods.refinedstorage.common.api.support.network.NetworkNodeContainerProvider;
 import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
+//? if neoforge
 import com.refinedmods.refinedstorage.neoforge.api.RefinedStorageNeoForgeApi;
+//? if fabric
+/*import com.refinedmods.refinedstorage.fabric.api.RefinedStorageFabricApi;*/
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.api.ProbeContext;
 import pl.geesio.patchbay.api.Reading;
 import pl.geesio.patchbay.compat.NetworkAdapter;
+import pl.geesio.patchbay.platform.Storages;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -68,8 +72,12 @@ final class RefinedStorageAdapter extends NetworkAdapter<Network> {
 
     @Nullable
     private static NetworkNode node(ProbeContext context) {
-        NetworkNodeContainerProvider provider = context.level().getCapability(
-                RefinedStorageNeoForgeApi.INSTANCE.getNetworkNodeContainerProviderCapability(), context.pos(), context.side());
+        NetworkNodeContainerProvider provider = Storages.find(context,
+                //? if neoforge
+                RefinedStorageNeoForgeApi.INSTANCE.getNetworkNodeContainerProviderCapability(),
+                //? if fabric
+                /*RefinedStorageFabricApi.INSTANCE.getNetworkNodeContainerProviderLookup(),*/
+                context.side());
         if (provider != null) {
             for (InWorldNetworkNodeContainer container : provider.getContainers()) {
                 if (container.getNode().getNetwork() != null) {

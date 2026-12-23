@@ -25,16 +25,8 @@ stonecutter {
     for (name in ['create', 'mekanism', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
         constants.put(name, integrations.containsKey(name))
     }
-
-    // Klasy, które tylko zmieniły nazwę lub miejsce. Pozostałe różnice opisują warunki //? w kodzie.
-    replacements.string(eval(mc, '>=26.1')) {
-        replace 'net.minecraft.resources.ResourceLocation', 'net.minecraft.resources.Identifier'
-        replace 'ResourceLocation', 'Identifier'
-        replace 'net.minecraft.client.gui.GuiGraphics', 'net.minecraft.client.gui.GuiGraphicsExtractor'
-        replace 'GuiGraphics ', 'GuiGraphicsExtractor '
-        replace 'Mth.clamp(', 'Math.clamp('
-    }
 }
+apply from: rootProject.file('replacements.gradle')
 
 repositories {
     // Create (opcjonalna integracja) i jego biblioteka Ponder
@@ -144,30 +136,7 @@ dependencies {
     }
 }
 
-// Klasy integracji, których mod nie ma jeszcze wersji dla tej gry.
-sourceSets.main.java {
-    [create: 'Create', mekanism: 'Mekanism', ae2: 'Ae2', refinedstorage: 'RefinedStorage', refinedstorage1: 'RefinedStorage1', kubejs: 'KubeJS'].each { name, tests ->
-        if (!integrations.containsKey(name)) {
-            exclude "pl/geesio/patchbay/compat/${name}/**", "pl/geesio/patchbay/gametest/${tests}Tests.java"
-        }
-    }
-    [jade: 'jade/**', jei: 'viewer/PatchbayJeiPlugin.java', emi: 'viewer/PatchbayEmiPlugin.java', rei: 'viewer/PatchbayReiPlugin.java'].each { name, files ->
-        if (!integrations.containsKey(name)) {
-            exclude "pl/geesio/patchbay/compat/${files}"
-        }
-    }
-}
-
-// Skrypty dla testów z KubeJS; świat i ustawienia z run/ zostają nietknięte.
-var copyTestScripts = tasks.register("copyTestScripts", Copy) {
-    from rootProject.file("src/test/kubejs")
-    into layout.buildDirectory.dir("gametest/kubejs")
-}
-// Każdy przebieg testów zaczyna na czystym świecie; Minecraft 1.20.1 sam nie usuwa świata z poprzedniego.
-var deleteTestWorld = tasks.register("deleteTestWorld", Delete) {
-    delete layout.buildDirectory.dir("gametest/world")
-}
-tasks.named("runGameTestServer") { dependsOn copyTestScripts, deleteTestWorld }
+apply from: rootProject.file('sources.gradle')
 
 // Mody, z którymi ta wersja się integruje, z najstarszym obsługiwanym wydaniem (range.*).
 var optionalMods = project.properties.findAll { it.key.startsWith('range.') }.sort().collect { name, range -> """

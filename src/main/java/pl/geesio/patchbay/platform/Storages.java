@@ -15,7 +15,7 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 *///?}
 //? if neoforge
 import net.neoforged.neoforge.capabilities.BlockCapability;
-//? if !fabric && <26.1
+//? if fabric || <26.1
 import net.minecraft.world.item.ItemStack;
 //? if neoforge && <26.1 {
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -35,6 +35,16 @@ import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
+*///?}
+//? if fabric {
+/*import net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import team.reborn.energy.api.EnergyStorage;
 *///?}
 
 import java.util.ArrayList;
@@ -64,6 +74,59 @@ public final class Storages {
     public static <T> T find(ProbeContext context, Capability<T> capability, @Nullable Direction side) {
         var entity = context.level().getBlockEntity(context.pos());
         return entity == null ? null : entity.getCapability(capability, side).resolve().orElse(null);
+    }
+    *///?}
+
+    //? if fabric {
+    /*/^* Dowolne API udostępniane przez blok, także z innego moda. ^/
+    @Nullable
+    public static <T> T find(ProbeContext context, BlockApiLookup<T, Direction> lookup, @Nullable Direction side) {
+        return lookup.find(context.level(), context.pos(), side);
+    }
+
+    @Nullable
+    public static List<ItemSlot> items(ProbeContext context, @Nullable Direction side) {
+        var storage = find(context, ItemStorage.SIDED, side);
+        if (storage == null) {
+            return null;
+        }
+        List<ItemSlot> slots = new ArrayList<>();
+        for (StorageView<ItemVariant> view : storage) {
+            if (view.isResourceBlank()) {
+                slots.add(new ItemSlot(null, 0, view.getCapacity()));
+                continue;
+            }
+            Item item = view.getResource().getItem();
+            // zwykły slot podaje tu wielkość stosu tego, co w nim leży, a nie własny limit
+            long stackSize = new ItemStack(item).getMaxStackSize();
+            slots.add(new ItemSlot(item, view.getAmount(), view.getCapacity() == stackSize ? Math.max(stackSize, 64) : view.getCapacity()));
+        }
+        return slots;
+    }
+
+    @Nullable
+    public static List<Tank> fluids(ProbeContext context, @Nullable Direction side) {
+        var storage = find(context, FluidStorage.SIDED, side);
+        if (storage == null) {
+            return null;
+        }
+        List<Tank> tanks = new ArrayList<>();
+        for (StorageView<FluidVariant> view : storage) {
+            tanks.add(new Tank(view.isResourceBlank() ? null : view.getResource().getFluid(),
+                    milliBuckets(view.getAmount()), milliBuckets(view.getCapacity())));
+        }
+        return tanks;
+    }
+
+    /^* Fabric liczy płyny w kroplach: 81 na 1 mB. ^/
+    private static long milliBuckets(long droplets) {
+        return droplets / (FluidConstants.BUCKET / 1000);
+    }
+
+    @Nullable
+    public static Reading.Value energy(ProbeContext context, @Nullable Direction side) {
+        EnergyStorage storage = find(context, EnergyStorage.SIDED, side);
+        return storage == null ? null : new Reading.Value(storage.getAmount(), storage.getCapacity());
     }
     *///?}
 

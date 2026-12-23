@@ -25,6 +25,10 @@ public final class ModTabs {
     private static CreativeModeTab.Builder builder() {
         //? if !fabric
         return CreativeModeTab.builder();
+        //? if fabric && >=26.1
+        /*return net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab.builder();*/
+        //? if fabric && <26.1
+        /*return net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder();*/
     }
 
     public static void init() {}

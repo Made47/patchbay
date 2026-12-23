@@ -21,6 +21,16 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 import pl.geesio.patchbay.platform.client.ClientPlayer;
 *///?}
+//? if fabric {
+/*import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import pl.geesio.patchbay.platform.client.ClientNetwork;
+*///?}
+//? if fabric && >=1.20.5
+/*import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;*/
+//? if fabric && <1.20.5 {
+/*import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.resources.ResourceLocation;
+*///?}
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +68,8 @@ public final class Network {
         return KINDS.get(kind).reader().apply(buffer);
     }
 
-    private static void receive(Message message, Player player) {
+    /** Wywoływać w głównym wątku. */
+    public static void receive(Message message, Player player) {
         if (message.toServer() == player instanceof ServerPlayer) {
             message.handle(player);
         }
@@ -103,11 +114,40 @@ public final class Network {
     }
     *///?}
 
+    //? if fabric && >=1.20.5 {
+    /*public static void attach() {
+        PayloadTypeRegistry./^? if >=26.1 {^//^serverboundPlay()^//^?} else {^/playC2S()/^?}^/.register(Envelope.TYPE, Envelope.CODEC);
+        PayloadTypeRegistry./^? if >=26.1 {^//^clientboundPlay()^//^?} else {^/playS2C()/^?}^/.register(Envelope.TYPE, Envelope.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Envelope.TYPE, (envelope, context) -> receive(envelope.message(), context.player()));
+    }
+    *///?}
+
+    //? if fabric && <1.20.5 {
+    /*public static final ResourceLocation CHANNEL = Patchbay.id("main");
+
+    public static void attach() {
+        ServerPlayNetworking.registerGlobalReceiver(CHANNEL, (server, player, handler, buffer, sender) -> {
+            Message message = read(buffer);
+            server.execute(() -> receive(message, player));
+        });
+    }
+
+    public static FriendlyByteBuf encode(Message message) {
+        FriendlyByteBuf buffer = PacketByteBufs.create();
+        write(buffer, message);
+        return buffer;
+    }
+    *///?}
+
     public static void toPlayer(ServerPlayer player, Message message) {
         //? if neoforge
         PacketDistributor.sendToPlayer(player, new Envelope(message));
         //? if forge
         /*CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Envelope(message));*/
+        //? if fabric && >=1.20.5
+        /*ServerPlayNetworking.send(player, new Envelope(message));*/
+        //? if fabric && <1.20.5
+        /*ServerPlayNetworking.send(player, CHANNEL, encode(message));*/
     }
 
     public static void toServer(Message message) {
@@ -117,5 +157,7 @@ public final class Network {
         PacketDistributor.sendToServer(new Envelope(message));
         //? if forge
         /*CHANNEL.sendToServer(new Envelope(message));*/
+        //? if fabric
+        /*ClientNetwork.send(message);*/
     }
 }

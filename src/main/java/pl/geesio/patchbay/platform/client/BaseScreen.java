@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -36,6 +37,11 @@ public abstract class BaseScreen<M extends AbstractContainerMenu> extends Abstra
         imageWidth = width;
         imageHeight = height;
         //?}
+    }
+
+    /** Miejsce okna na ekranie. */
+    public final Rect2i area() {
+        return new Rect2i(leftPos, topPos, imageWidth, imageHeight);
     }
 
     /** Współrzędne ekranu; przyciski rysują się potem na wierzchu. */

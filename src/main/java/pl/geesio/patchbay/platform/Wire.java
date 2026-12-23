@@ -67,6 +67,8 @@ public final class Wire {
         return new RegistryFriendlyByteBuf(Unpooled.buffer(), registries,
                 net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
         //?}
+        //? if fabric && >=1.20.5
+        /*return new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);*/
         //? if <1.20.5
         /*return new FriendlyByteBuf(Unpooled.buffer());*/
     }
