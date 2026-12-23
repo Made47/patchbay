@@ -18,6 +18,14 @@ Probes, relays and a control cabinet: rule-based factory control across tech mod
     ordering="NONE"
     side="BOTH"
 
+# Create - opcjonalnie: sondy czytają prędkość i obciążenie sieci
+[[dependencies.${mod_id}]]
+    modId="create"
+    type="optional"
+    versionRange="[6.0.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
 [[dependencies.${mod_id}]]
     modId="minecraft"
     type="required"

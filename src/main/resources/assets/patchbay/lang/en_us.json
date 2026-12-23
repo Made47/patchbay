@@ -10,6 +10,8 @@
   "metric.patchbay.items_total": "All items",
   "metric.patchbay.fluids_total": "All fluids",
   "metric.patchbay.energy": "Energy",
+  "metric.patchbay.create.speed": "Speed (RPM)",
+  "metric.patchbay.create.stress": "Network stress (SU)",
   "gui.patchbay.devices": "Devices: %s / %s",
   "gui.patchbay.no_devices": "Link a probe and a relay with the linker first.",
   "gui.patchbay.no_rules": "No rules yet. Add the first one below.",

@@ -3,8 +3,10 @@ package pl.geesio.patchbay;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
+import pl.geesio.patchbay.compat.create.CreateCompat;
 import pl.geesio.patchbay.network.ModNetwork;
 import pl.geesio.patchbay.probe.Probes;
 import pl.geesio.patchbay.registry.ModBlockEntities;
@@ -29,6 +31,9 @@ public class Patchbay {
         ModTabs.TABS.register(modBus);
         modBus.addListener(ModNetwork::register);
         Probes.registerBuiltIn();
+        if (ModList.get().isLoaded("create")) {
+            CreateCompat.init(modBus);
+        }
     }
 
     public static ResourceLocation id(String path) {

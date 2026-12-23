@@ -8,7 +8,7 @@ relays switch machines on and off. All code and art are original.
 > **Made with AI.** This mod was created with the help of artificial intelligence (Claude by Anthropic),
 > under the direction of the author.
 
-> **Early development.** Everything described below works, but it has not been tested with other tech mods yet.
+> **Alpha.** Tested with Create 6.0.11, not yet with other tech mods. Back up your world first.
 
 ## Content
 
@@ -43,6 +43,14 @@ stop at a second threshold*. Values can be amounts or percent of capacity.
 A linked monitor shows the values used by the rules. Right-click it to choose up to 4 values yourself.
 Green means that a rule based on the value is active, red means no data; the bar shows how full the machine is.
 
+### Create (optional)
+A probe on a Create shaft, cogwheel or machine reads:
+- **speed** in RPM, regardless of direction; an overstressed network stands still, so it shows 0,
+- **network stress** in SU; as a percentage, anything above 100% means overstressed.
+
+Create vaults and tanks work like ordinary containers. A relay on a clutch stops everything behind it.
+Requires Create 6.0 or newer.
+
 ### Adapters for other mods
 Every mod that exposes the standard NeoForge item, fluid or energy capabilities works without an adapter.
 For other data implement `ProbeAdapter` from `pl.geesio.patchbay.api` and register it with `ProbeAdapters.register`
@@ -53,7 +61,7 @@ in your mod constructor. An adapter that throws is logged and disabled until res
 - [x] Reading items, fluids and energy, rule engine
 - [x] Rule editor
 - [x] Monitor
-- [ ] Create adapter, first alpha
+- [x] Create adapter, first alpha
 
 ## Building
 Requires **JDK 21**.
@@ -63,6 +71,7 @@ Requires **JDK 21**.
 | `./gradlew build` | jar in `build/libs/` |
 | `./gradlew runClient` | game with the mod |
 | `./gradlew runGameTestServer` | in-game tests |
+| `./gradlew runGameTestServer -PwithCreate` | in-game tests together with Create (also works with `runClient`) |
 | `python3 tools/gen_assets.py` | regenerates assets and data (needs Pillow) |
 
 GitHub Actions builds and tests every push; the jar is under **Actions → (latest run) → Artifacts**.

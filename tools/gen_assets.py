@@ -197,6 +197,8 @@ LANG = {
     "metric.patchbay.items_total": ("All items", "Wszystkie przedmioty"),
     "metric.patchbay.fluids_total": ("All fluids", "Wszystkie płyny"),
     "metric.patchbay.energy": ("Energy", "Energia"),
+    "metric.patchbay.create.speed": ("Speed (RPM)", "Prędkość (RPM)"),
+    "metric.patchbay.create.stress": ("Network stress (SU)", "Obciążenie sieci (SU)"),
     "gui.patchbay.devices": ("Devices: %s / %s", "Urządzenia: %s / %s"),
     "gui.patchbay.no_devices": ("Link a probe and a relay with the linker first.",
                                 "Najpierw podłącz łącznikiem sondę i przekaźnik."),

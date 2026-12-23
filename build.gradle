@@ -14,6 +14,17 @@ base {
 // Minecraft 1.21.1 działa na Javie 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+repositories {
+    // Create (opcjonalna integracja) i jego biblioteka Ponder
+    maven {
+        url = "https://maven.createmod.net"
+        content {
+            includeGroup "com.simibubi.create"
+            includeGroup "net.createmod.ponder"
+        }
+    }
+}
+
 neoForge {
     version = project.neo_version
 
@@ -49,6 +60,17 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+    }
+}
+
+dependencies {
+    // Tylko do kompilacji: w grze Create jest opcjonalny.
+    compileOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
+    compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
+
+    // -PwithCreate dodaje Create do uruchamianej gry; swoje biblioteki ma w środku.
+    if (project.hasProperty("withCreate")) {
+        runtimeOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
     }
 }
 

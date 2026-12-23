@@ -24,6 +24,9 @@ jobs:
       - name: Run game tests
         run: ./gradlew runGameTestServer
 
+      - name: Run game tests with Create
+        run: ./gradlew runGameTestServer -PwithCreate
+
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:

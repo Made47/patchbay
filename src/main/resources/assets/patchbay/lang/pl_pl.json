@@ -10,6 +10,8 @@
   "metric.patchbay.items_total": "Wszystkie przedmioty",
   "metric.patchbay.fluids_total": "Wszystkie płyny",
   "metric.patchbay.energy": "Energia",
+  "metric.patchbay.create.speed": "Prędkość (RPM)",
+  "metric.patchbay.create.stress": "Obciążenie sieci (SU)",
   "gui.patchbay.devices": "Urządzenia: %s / %s",
   "gui.patchbay.no_devices": "Najpierw podłącz łącznikiem sondę i przekaźnik.",
   "gui.patchbay.no_rules": "Nie ma jeszcze reguł. Dodaj pierwszą poniżej.",

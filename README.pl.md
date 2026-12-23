@@ -7,7 +7,7 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 
 > **Stworzone z pomocą AI.** Mod powstaje przy pomocy sztucznej inteligencji (Claude od Anthropic) pod kierunkiem autora.
 
-> **Wczesna wersja.** Wszystko, co opisano niżej, działa, ale nie było jeszcze testowane z innymi modami technicznymi.
+> **Alfa.** Przetestowana z Create 6.0.11; z innymi modami technicznymi jeszcze nie. Przed użyciem zrób kopię świata.
 
 ## Zawartość
 
@@ -42,6 +42,14 @@ przestań przy drugim progu*. Wartości to ilości albo procent pojemności.
 Podłączony monitor pokazuje wartości używane w regułach. Kliknij go prawym przyciskiem, żeby samemu wybrać do 4 wartości.
 Zielony oznacza, że działa reguła oparta na tej wartości, czerwony brak danych, a pasek pokazuje zapełnienie maszyny.
 
+### Create (opcjonalnie)
+Sonda na wale, kole zębatym albo maszynie Create odczytuje:
+- **prędkość** w RPM, bez względu na kierunek; przeciążona sieć stoi, więc pokazuje 0,
+- **obciążenie sieci** w SU; w procentach powyżej 100% oznacza przeciążenie.
+
+Magazyny i zbiorniki Create działają jak zwykłe pojemniki. Przekaźnik na sprzęgle zatrzymuje wszystko za nim.
+Wymaga Create 6.0 lub nowszego.
+
 ### Adaptery dla innych modów
 Każdy mod udostępniający standardowe capabilities NeoForge (przedmioty, płyny, energia) działa bez adaptera.
 Dla innych danych zaimplementuj `ProbeAdapter` z `pl.geesio.patchbay.api` i zarejestruj go przez
@@ -53,7 +61,7 @@ do restartu, a pozostałe działają dalej.
 - [x] Odczyt przedmiotów, płynów i energii, silnik reguł
 - [x] Edytor reguł
 - [x] Monitor
-- [ ] Adapter Create i pierwsza alfa
+- [x] Adapter Create i pierwsza alfa
 
 ## Budowanie
 Wymaga **JDK 21**.
@@ -63,6 +71,7 @@ Wymaga **JDK 21**.
 | `./gradlew build` | jar w `build/libs/` |
 | `./gradlew runClient` | gra z modem |
 | `./gradlew runGameTestServer` | testy w grze |
+| `./gradlew runGameTestServer -PwithCreate` | testy w grze razem z Create (działa też z `runClient`) |
 | `python3 tools/gen_assets.py` | ponowne wygenerowanie zasobów i danych (wymaga Pillow) |
 
 GitHub Actions buduje i testuje każdy push; jar jest w zakładce **Actions → (ostatni run) → Artifacts**.
