@@ -25,4 +25,12 @@ public final class IndustrialForegoingTests {
         CompatTests.placeWithCoal(helper, GENERATOR, "industrialforegoing:pitiful_generator");
         CompatTests.assertProduces(helper, GENERATOR, PRODUCTION, 30, 40);
     }
+
+    /** Ten generator przestaje działać, gdy ktoś zawoła jego getProgressBar(), więc sonda czyta go tu w trakcie pracy. */
+    @ModTest
+    public static void probeDoesNotStopMycelialGenerator(GameTestHelper helper) {
+        CompatTests.placeWithCoal(helper, GENERATOR, "industrialforegoing:mycelial_furnace");
+        helper.runAfterDelay(25, () -> CompatTests.amount(helper, GENERATOR, PRODUCTION));
+        CompatTests.assertProduces(helper, GENERATOR, PRODUCTION, 30, 40);
+    }
 }
