@@ -1,0 +1,8 @@
+{
+  "values": [
+    "patchbay:cabinet",
+    "patchbay:probe",
+    "patchbay:relay",
+    "patchbay:monitor"
+  ]
+}

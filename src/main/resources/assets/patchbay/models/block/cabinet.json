@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "patchbay:block/cabinet_front",
+    "side": "patchbay:block/cabinet_side",
+    "top": "patchbay:block/cabinet_top"
+  }
+}

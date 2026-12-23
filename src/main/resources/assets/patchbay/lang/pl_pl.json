@@ -1,0 +1,21 @@
+{
+  "itemGroup.patchbay": "Patchbay",
+  "block.patchbay.cabinet": "Szafa sterownicza",
+  "block.patchbay.probe": "Sonda",
+  "block.patchbay.relay": "Przekaźnik",
+  "block.patchbay.monitor": "Monitor",
+  "item.patchbay.linker": "Łącznik",
+  "tooltip.patchbay.linker.empty": "Kliknij prawym szafę sterowniczą, żeby ją wybrać",
+  "tooltip.patchbay.linker.selected": "Szafa: %s, %s, %s",
+  "message.patchbay.cabinet_status": "Podłączone urządzenia: %s / %s",
+  "message.patchbay.cabinet_selected": "Wybrano szafę, teraz klikaj urządzenia",
+  "message.patchbay.selection_cleared": "Wyczyszczono wybór",
+  "message.patchbay.no_cabinet_selected": "Najpierw wybierz szafę sterowniczą",
+  "message.patchbay.other_dimension": "Szafa jest w innym wymiarze",
+  "message.patchbay.linked": "Podłączono urządzenie",
+  "message.patchbay.unlinked": "Odłączono urządzenie",
+  "message.patchbay.cabinet_full": "Szafa nie ma wolnych miejsc",
+  "message.patchbay.out_of_range": "Za daleko od szafy (maks. 64 bloki)",
+  "message.patchbay.cabinet_unavailable": "Szafy nie ma albo jej chunk nie jest załadowany",
+  "message.patchbay.not_a_device": "To nie jest urządzenie Patchbay"
+}

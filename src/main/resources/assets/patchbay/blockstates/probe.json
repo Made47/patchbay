@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "patchbay:block/probe"
+    },
+    "facing=down": {
+      "model": "patchbay:block/probe",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "patchbay:block/probe",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "patchbay:block/probe",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "patchbay:block/probe",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "patchbay:block/probe",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

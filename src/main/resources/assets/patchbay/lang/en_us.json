@@ -1,0 +1,21 @@
+{
+  "itemGroup.patchbay": "Patchbay",
+  "block.patchbay.cabinet": "Control Cabinet",
+  "block.patchbay.probe": "Probe",
+  "block.patchbay.relay": "Relay",
+  "block.patchbay.monitor": "Monitor",
+  "item.patchbay.linker": "Linker",
+  "tooltip.patchbay.linker.empty": "Right-click a control cabinet to select it",
+  "tooltip.patchbay.linker.selected": "Cabinet: %s, %s, %s",
+  "message.patchbay.cabinet_status": "Linked devices: %s / %s",
+  "message.patchbay.cabinet_selected": "Cabinet selected, now click devices",
+  "message.patchbay.selection_cleared": "Selection cleared",
+  "message.patchbay.no_cabinet_selected": "Select a control cabinet first",
+  "message.patchbay.other_dimension": "The cabinet is in another dimension",
+  "message.patchbay.linked": "Device linked",
+  "message.patchbay.unlinked": "Device unlinked",
+  "message.patchbay.cabinet_full": "The cabinet has no free slots",
+  "message.patchbay.out_of_range": "Too far from the cabinet (max 64 blocks)",
+  "message.patchbay.cabinet_unavailable": "The cabinet is gone or not loaded",
+  "message.patchbay.not_a_device": "This is not a Patchbay device"
+}

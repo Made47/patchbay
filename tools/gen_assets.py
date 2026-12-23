@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Generuje zasoby i dane Patchbay (modele, tekstury, receptury, łupy, tłumaczenia, szablon testów).
+
+Uruchamianie z głównego folderu projektu: python3 tools/gen_assets.py   (wymaga: pip install pillow)
+"""
+import gzip
+import json
+import struct
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+RES = Path(__file__).resolve().parent.parent / "src/main/resources"
+ASSETS = RES / "assets/patchbay"
+DATA = RES / "data"
+
+DARK, BODY, LIGHT, EDGE = "#2b2f38", "#4a505c", "#6b7382", "#1b1e24"
+COPPER, TEAL, RED, OFF = "#c8743c", "#35d0ba", "#ff4b3e", "#5a2622"
+
+
+def write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+# ---------- tekstury ----------
+
+def save(img, kind, name):
+    path = ASSETS / f"textures/{kind}/{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path)
+
+
+def panel(fill=BODY):
+    """Metalowa płyta z jasną krawędzią u góry i ciemną na dole."""
+    img = Image.new("RGBA", (16, 16), fill)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, 15, 15), outline=EDGE)
+    d.line((1, 1, 14, 1), fill=LIGHT)
+    d.line((1, 1, 1, 14), fill=LIGHT)
+    d.line((2, 14, 14, 14), fill=DARK)
+    d.line((14, 2, 14, 14), fill=DARK)
+    return img, d
+
+
+def plate():
+    """Mała płytka 8x8 pośrodku tekstury (sonda, przekaźnik)."""
+    img = Image.new("RGBA", (16, 16), BODY)
+    d = ImageDraw.Draw(img)
+    d.rectangle((4, 4, 11, 11), fill=BODY, outline=EDGE)
+    d.line((5, 5, 10, 5), fill=LIGHT)
+    return img, d
+
+
+def textures():
+    img, d = panel()
+    save(img, "block", "cabinet_side")
+
+    img, d = panel()
+    for y in (5, 8, 11):
+        d.line((4, y, 11, y), fill=EDGE)
+    save(img, "block", "cabinet_top")
+
+    img, d = panel()
+    d.rectangle((3, 3, 12, 7), fill=EDGE)
+    d.line((4, 5, 6, 5), fill=TEAL)
+    d.line((7, 4, 8, 4), fill=TEAL)
+    d.line((9, 6, 11, 6), fill=TEAL)
+    for i, x in enumerate((3, 6, 9, 12)):      # gniazda krosownicy
+        d.point((x, 10), fill=COPPER)
+        d.point((x, 12), fill=TEAL if i % 2 else COPPER)
+    save(img, "block", "cabinet_front")
+
+    img, d = plate()
+    d.rectangle((6, 6, 9, 9), fill=EDGE)
+    d.rectangle((7, 7, 8, 8), fill=TEAL)
+    save(img, "block", "probe")
+
+    for name, color in (("relay", OFF), ("relay_on", RED)):
+        img, d = plate()
+        d.rectangle((6, 7, 9, 8), fill=color)
+        d.point((5, 10), fill=COPPER)
+        d.point((10, 10), fill=COPPER)
+        save(img, "block", name)
+
+    img, d = panel(DARK)
+    d.rectangle((2, 2, 13, 12), fill=EDGE)
+    d.line([(3, 10), (5, 8), (7, 9), (9, 5), (12, 4)], fill=TEAL)
+    d.point((13, 14), fill=COPPER)
+    save(img, "block", "monitor")
+
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.line((3, 13, 8, 8), fill=EDGE, width=3)      # rękojeść
+    d.line((3, 13, 8, 8), fill=COPPER)
+    d.rectangle((7, 4, 11, 8), fill=BODY, outline=EDGE)
+    d.point((9, 6), fill=TEAL)
+    d.line((11, 4, 13, 2), fill=LIGHT)
+    d.point((13, 2), fill=TEAL)
+    save(img, "item", "linker")
+
+
+# ---------- modele ----------
+
+# Model leży na podłodze (facing=up), pozostałe kierunki to obroty.
+ROTATIONS = {
+    "up": {}, "down": {"x": 180}, "north": {"x": 90}, "south": {"x": 90, "y": 180},
+    "west": {"x": 90, "y": 270}, "east": {"x": 90, "y": 90},
+}
+
+
+def plate_model(name, inset):
+    a, b = inset, 16 - inset
+    side = {"texture": "#side", "uv": [a, 14, b, 16]}
+    faces = {f: dict(side) for f in ("north", "south", "west", "east")}
+    faces["up"] = {"texture": "#front", "uv": [a, a, b, b]}
+    faces["down"] = {"texture": "#side", "uv": [a, a, b, b], "cullface": "down"}
+    write_json(ASSETS / f"models/block/{name}.json", {
+        "parent": "minecraft:block/block",
+        "textures": {"front": f"patchbay:block/{name}", "side": "patchbay:block/cabinet_side",
+                     "particle": "patchbay:block/cabinet_side"},
+        "elements": [{"from": [a, 0, a], "to": [b, 2, b], "faces": faces}],
+    })
+
+
+def models():
+    for name, inset in (("probe", 4), ("relay", 4), ("relay_on", 4), ("monitor", 0)):
+        plate_model(name, inset)
+    for name in ("probe", "monitor"):
+        write_json(ASSETS / f"blockstates/{name}.json", {"variants": {
+            f"facing={d}": {"model": f"patchbay:block/{name}", **rot} for d, rot in ROTATIONS.items()}})
+    write_json(ASSETS / "blockstates/relay.json", {"variants": {
+        f"facing={d},powered={str(on).lower()}": {"model": "patchbay:block/relay" + ("_on" if on else ""), **rot}
+        for d, rot in ROTATIONS.items() for on in (False, True)}})
+
+    write_json(ASSETS / "models/block/cabinet.json", {
+        "parent": "minecraft:block/orientable",
+        "textures": {"front": "patchbay:block/cabinet_front", "side": "patchbay:block/cabinet_side",
+                     "top": "patchbay:block/cabinet_top"}})
+    write_json(ASSETS / "blockstates/cabinet.json", {"variants": {
+        f"facing={d}": {"model": "patchbay:block/cabinet", **({"y": y} if y else {})}
+        for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+
+    for name in ("cabinet", "probe", "relay", "monitor"):
+        write_json(ASSETS / f"models/item/{name}.json", {"parent": f"patchbay:block/{name}"})
+    write_json(ASSETS / "models/item/linker.json", {
+        "parent": "minecraft:item/handheld", "textures": {"layer0": "patchbay:item/linker"}})
+
+
+# ---------- dane ----------
+
+def shaped(name, count, pattern, **key):
+    write_json(DATA / f"patchbay/recipe/{name}.json", {
+        "type": "minecraft:crafting_shaped", "category": "redstone", "pattern": pattern,
+        "key": {k: {"tag": v[1:]} if v.startswith("#") else {"item": v} for k, v in key.items()},
+        "result": {"id": f"patchbay:{name}", "count": count}})
+
+
+def data():
+    iron, copper, redstone = "#c:ingots/iron", "#c:ingots/copper", "#c:dusts/redstone"
+    shaped("cabinet", 1, ["ICI", "RKR", "ICI"], I=iron, C=copper, R=redstone, K="minecraft:comparator")
+    shaped("probe", 4, [" Q ", "CRC"], Q="#c:gems/quartz", C=copper, R=redstone)
+    shaped("relay", 4, [" T ", "CRC"], T="minecraft:redstone_torch", C=copper, R=redstone)
+    shaped("monitor", 1, ["IGI", "GRG", "IGI"], I=iron, G="#c:glass_panes", R=redstone)
+    shaped("linker", 1, ["  C", " R ", "I  "], C=copper, R=redstone, I=iron)
+
+    blocks = ("cabinet", "probe", "relay", "monitor")
+    for name in blocks:
+        write_json(DATA / f"patchbay/loot_table/blocks/{name}.json", {
+            "type": "minecraft:block",
+            "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"patchbay:{name}"}],
+                       "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json",
+               {"values": [f"patchbay:{name}" for name in blocks]})
+
+
+LANG = {
+    "itemGroup.patchbay": ("Patchbay", "Patchbay"),
+    "block.patchbay.cabinet": ("Control Cabinet", "Szafa sterownicza"),
+    "block.patchbay.probe": ("Probe", "Sonda"),
+    "block.patchbay.relay": ("Relay", "Przekaźnik"),
+    "block.patchbay.monitor": ("Monitor", "Monitor"),
+    "item.patchbay.linker": ("Linker", "Łącznik"),
+    "tooltip.patchbay.linker.empty": ("Right-click a control cabinet to select it",
+                                      "Kliknij prawym szafę sterowniczą, żeby ją wybrać"),
+    "tooltip.patchbay.linker.selected": ("Cabinet: %s, %s, %s", "Szafa: %s, %s, %s"),
+    "message.patchbay.cabinet_status": ("Linked devices: %s / %s", "Podłączone urządzenia: %s / %s"),
+    "message.patchbay.cabinet_selected": ("Cabinet selected, now click devices",
+                                          "Wybrano szafę, teraz klikaj urządzenia"),
+    "message.patchbay.selection_cleared": ("Selection cleared", "Wyczyszczono wybór"),
+    "message.patchbay.no_cabinet_selected": ("Select a control cabinet first", "Najpierw wybierz szafę sterowniczą"),
+    "message.patchbay.other_dimension": ("The cabinet is in another dimension", "Szafa jest w innym wymiarze"),
+    "message.patchbay.linked": ("Device linked", "Podłączono urządzenie"),
+    "message.patchbay.unlinked": ("Device unlinked", "Odłączono urządzenie"),
+    "message.patchbay.cabinet_full": ("The cabinet has no free slots", "Szafa nie ma wolnych miejsc"),
+    "message.patchbay.out_of_range": ("Too far from the cabinet (max 64 blocks)",
+                                      "Za daleko od szafy (maks. 64 bloki)"),
+    "message.patchbay.cabinet_unavailable": ("The cabinet is gone or not loaded",
+                                             "Szafy nie ma albo jej chunk nie jest załadowany"),
+    "message.patchbay.not_a_device": ("This is not a Patchbay device", "To nie jest urządzenie Patchbay"),
+}
+
+
+def lang():
+    for i, code in enumerate(("en_us", "pl_pl")):
+        write_json(ASSETS / f"lang/{code}.json", {k: v[i] for k, v in LANG.items()})
+
+
+# ---------- pusty szablon 7x5x7 dla testów w grze ----------
+
+def test_template():
+    def name(s):
+        raw = s.encode()
+        return struct.pack(">H", len(raw)) + raw
+
+    def tag(kind, key, payload):
+        return bytes([kind]) + name(key) + payload
+
+    def ints(*values):
+        return bytes([3]) + struct.pack(">i", len(values)) + b"".join(struct.pack(">i", v) for v in values)
+
+    size = (7, 5, 7)
+    blocks = [tag(9, "pos", ints(x, y, z)) + tag(3, "state", struct.pack(">i", 0)) + b"\0"
+              for y in range(size[1]) for z in range(size[2]) for x in range(size[0])]
+    root = (bytes([10]) + name("")
+            + tag(3, "DataVersion", struct.pack(">i", 3955))
+            + tag(9, "size", ints(*size))
+            + tag(9, "palette", bytes([10]) + struct.pack(">i", 1) + tag(8, "Name", name("minecraft:air")) + b"\0")
+            + tag(9, "blocks", bytes([10]) + struct.pack(">i", len(blocks)) + b"".join(blocks))
+            + tag(9, "entities", bytes([10]) + struct.pack(">i", 0))
+            + b"\0")
+    path = DATA / "patchbay/structure/empty.nbt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(root, mtime=0))
+
+
+if __name__ == "__main__":
+    textures()
+    models()
+    data()
+    lang()
+    test_template()
