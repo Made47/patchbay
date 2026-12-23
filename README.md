@@ -15,7 +15,7 @@ relays switch machines on and off. All code and art are original.
 | Minecraft | NeoForge | Integrations |
 |---|---|---|
 | 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
-| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
 | 26.1.2 | 26.1.2.130 | Powah, Industrial Foregoing, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
 | 26.3 | 26.3.0.119 | Powah, AE2, Jade, JEI, REI |
 | 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
@@ -89,6 +89,7 @@ in `versions/*/gradle.properties`.
 | Generator Galore | energy production of generators | 1.3.4 |
 | Extreme Reactors | energy production of generators | 2.4.28 |
 | Industrial Foregoing | energy production of generators | 3.6.40 |
+| Dyson Cube Project | energy production of generators | 1.0.2 |
 | Applied Energistics 2 | items, fluids and energy of the whole network | 19.2.20 |
 | Refined Storage 2 | items, fluids and energy of the whole network | 2.0.10 |
 | JEI / REI / EMI | dragging an item or fluid into a rule or monitor | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -117,9 +118,11 @@ A probe on a generator reads its **energy production** in FE/t, whatever amount 
 | Generator Galore | all |
 | Extreme Reactors | passively cooled reactor, turbine; an actively cooled reactor makes steam, so it shows 0 |
 | Industrial Foregoing | pitiful, biofuel and mycelial generators |
+| Dyson Cube Project | ray receiver |
 
 - On a reactor or turbine, the probe works on any block of the finished structure.
 - Mekanism wind generators and Powah solar panels keep showing their output when their buffer is full.
+- A ray receiver shows all the power its Dyson sphere can give it, also when its buffer is full or other receivers share the sphere.
 
 ### AE2 and Refined Storage
 Hang a probe on any block of the network, for example a drive or a controller. It reads the amount of an item or fluid in
@@ -167,7 +170,7 @@ in your mod constructor (`onInitialize` on Fabric). An adapter that throws is lo
 - [x] Rule editor
 - [x] Monitor
 - [x] Create adapter, first alpha
-- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
+- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Joined monitors
 - [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 and 26.4.1
 - [x] Fabric for the same Minecraft versions

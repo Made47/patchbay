@@ -14,7 +14,7 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 | Minecraft | NeoForge | Integracje |
 |---|---|---|
 | 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
-| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
 | 26.1.2 | 26.1.2.130 | Powah, Industrial Foregoing, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
 | 26.3 | 26.3.0.119 | Powah, AE2, Jade, JEI, REI |
 | 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
@@ -89,6 +89,7 @@ w `versions/*/gradle.properties`.
 | Generator Galore | produkcja energii w generatorach | 1.3.4 |
 | Extreme Reactors | produkcja energii w generatorach | 2.4.28 |
 | Industrial Foregoing | produkcja energii w generatorach | 3.6.40 |
+| Dyson Cube Project | produkcja energii w generatorach | 1.0.2 |
 | Applied Energistics 2 | przedmioty, płyny i energia całej sieci | 19.2.20 |
 | Refined Storage 2 | przedmioty, płyny i energia całej sieci | 2.0.10 |
 | JEI / REI / EMI | przeciąganie przedmiotu lub płynu do reguły albo monitora | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -117,9 +118,12 @@ Sonda na generatorze odczytuje jego **produkcję energii** w FE/t, niezależnie 
 | Generator Galore | wszystkie |
 | Extreme Reactors | reaktor chłodzony pasywnie i turbina; reaktor chłodzony aktywnie wytwarza parę, więc pokazuje 0 |
 | Industrial Foregoing | pitiful, na biopaliwo i grzybniowe (mycelial) |
+| Dyson Cube Project | odbiornik promieni (ray receiver) |
 
 - W reaktorach i turbinach sonda działa na dowolnym bloku gotowej konstrukcji.
 - Wiatraki Mekanism i panele słoneczne Powah pokazują produkcję także wtedy, gdy mają pełny bufor.
+- Odbiornik promieni pokazuje całą moc, jaką może mu dać sfera Dysona, także przy pełnym buforze i gdy z tej samej sfery
+  korzystają inne odbiorniki.
 
 ### AE2 i Refined Storage
 Powieś sondę na dowolnym bloku sieci, na przykład na napędzie albo kontrolerze. Odczyta ilość przedmiotu lub płynu
@@ -169,7 +173,7 @@ do restartu, a pozostałe działają dalej.
 - [x] Edytor reguł
 - [x] Monitor
 - [x] Adapter Create i pierwsza alfa
-- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
+- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Łączenie monitorów
 - [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 i 26.4.1
 - [x] Fabric dla tych samych wersji Minecrafta

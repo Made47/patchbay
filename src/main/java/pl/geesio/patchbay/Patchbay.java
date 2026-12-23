@@ -30,6 +30,8 @@ import pl.geesio.patchbay.compat.generatorgalore.GeneratorGaloreCompat;
 import pl.geesio.patchbay.compat.bigreactors.ExtremeReactorsCompat;
 //? if industrialforegoing
 import pl.geesio.patchbay.compat.industrialforegoing.IndustrialForegoingCompat;
+//? if dysoncubeproject
+import pl.geesio.patchbay.compat.dysoncubeproject.DysonCubeCompat;
 //? if ae2
 import pl.geesio.patchbay.compat.ae2.Ae2Compat;
 //? if refinedstorage
@@ -109,6 +111,8 @@ public class Patchbay /*? if fabric {*//*implements ModInitializer *//*?}*/{
         ifLoaded("bigreactors", () -> ExtremeReactorsCompat.init());
         //? if industrialforegoing
         ifLoaded("industrialforegoing", () -> IndustrialForegoingCompat.init());
+        //? if dysoncubeproject
+        ifLoaded("dysoncubeproject", () -> DysonCubeCompat.init());
         //? if ae2
         ifLoaded("ae2", () -> Ae2Compat.init());
         //? if refinedstorage
