@@ -5,6 +5,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 import pl.geesio.patchbay.device.DeviceBlockEntity;
+import pl.geesio.patchbay.device.RelayBlock;
 
 import java.util.List;
 
@@ -75,7 +76,7 @@ public final class Links {
         if (cabinet != null) {
             cabinet.removeDevice(devicePos);
         }
-        device.setCabinet(null);
+        release(level, devicePos, device);
     }
 
     /** Odłącza wszystkie urządzenia szafy, np. gdy jest rozbijana. */
@@ -87,7 +88,7 @@ public final class Links {
         for (BlockPos devicePos : List.copyOf(cabinet.getDevices())) {
             DeviceBlockEntity device = device(level, devicePos);
             if (device != null && cabinetPos.equals(device.getCabinet())) {
-                device.setCabinet(null);
+                release(level, devicePos, device);
             }
             cabinet.removeDevice(devicePos);
         }
@@ -104,6 +105,12 @@ public final class Links {
                 cabinet.removeDevice(devicePos);
             }
         }
+    }
+
+    /** Przekaźnik bez szafy zostaje wyłączony, bo nikt już by go nie przełączył. */
+    private static void release(Level level, BlockPos devicePos, DeviceBlockEntity device) {
+        device.setCabinet(null);
+        RelayBlock.setPowered(level, devicePos, false);
     }
 
     @Nullable

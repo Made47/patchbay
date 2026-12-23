@@ -17,5 +17,13 @@
   "message.patchbay.cabinet_full": "The cabinet has no free slots",
   "message.patchbay.out_of_range": "Too far from the cabinet (max 64 blocks)",
   "message.patchbay.cabinet_unavailable": "The cabinet is gone or not loaded",
+  "status.patchbay.not_loaded": "chunk not loaded",
+  "status.patchbay.probe_missing": "probe missing or not linked",
+  "status.patchbay.relay_missing": "relay missing, not linked or not loaded",
+  "status.patchbay.not_supported": "the machine has no such data on this side",
+  "status.patchbay.unknown_metric": "unknown value: %s",
+  "status.patchbay.no_capacity": "no capacity, percent cannot be computed",
+  "status.patchbay.adapter_missing": "missing adapter: %s",
+  "status.patchbay.adapter_broken": "adapter disabled after an error: %s",
   "message.patchbay.not_a_device": "This is not a Patchbay device"
 }

@@ -197,6 +197,17 @@ LANG = {
                                       "Za daleko od szafy (maks. 64 bloki)"),
     "message.patchbay.cabinet_unavailable": ("The cabinet is gone or not loaded",
                                              "Szafy nie ma albo jej chunk nie jest załadowany"),
+    "status.patchbay.not_loaded": ("chunk not loaded", "chunk niezaładowany"),
+    "status.patchbay.probe_missing": ("probe missing or not linked", "brak sondy lub nie jest podłączona"),
+    "status.patchbay.relay_missing": ("relay missing, not linked or not loaded",
+                                      "brak przekaźnika, nie jest podłączony lub załadowany"),
+    "status.patchbay.not_supported": ("the machine has no such data on this side",
+                                      "maszyna nie udostępnia tych danych z tej strony"),
+    "status.patchbay.unknown_metric": ("unknown value: %s", "nieznana wartość: %s"),
+    "status.patchbay.no_capacity": ("no capacity, percent cannot be computed",
+                                    "brak pojemności, nie da się policzyć procentów"),
+    "status.patchbay.adapter_missing": ("missing adapter: %s", "brak adaptera: %s"),
+    "status.patchbay.adapter_broken": ("adapter disabled after an error: %s", "adapter wyłączony po błędzie: %s"),
     "message.patchbay.not_a_device": ("This is not a Patchbay device", "To nie jest urządzenie Patchbay"),
 }
 

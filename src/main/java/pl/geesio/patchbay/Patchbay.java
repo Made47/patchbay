@@ -1,8 +1,11 @@
 package pl.geesio.patchbay;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import org.slf4j.Logger;
+import pl.geesio.patchbay.probe.Probes;
 import pl.geesio.patchbay.registry.ModBlockEntities;
 import pl.geesio.patchbay.registry.ModBlocks;
 import pl.geesio.patchbay.registry.ModDataComponents;
@@ -13,6 +16,7 @@ import pl.geesio.patchbay.registry.ModTabs;
 @Mod(Patchbay.MODID)
 public class Patchbay {
     public static final String MODID = "patchbay";
+    public static final Logger LOGGER = LogUtils.getLogger();
 
     public Patchbay(IEventBus modBus) {
         ModBlocks.BLOCKS.register(modBus);
@@ -20,6 +24,7 @@ public class Patchbay {
         ModDataComponents.COMPONENTS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModTabs.TABS.register(modBus);
+        Probes.registerBuiltIn();
     }
 
     public static ResourceLocation id(String path) {

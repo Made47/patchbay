@@ -17,5 +17,13 @@
   "message.patchbay.cabinet_full": "Szafa nie ma wolnych miejsc",
   "message.patchbay.out_of_range": "Za daleko od szafy (maks. 64 bloki)",
   "message.patchbay.cabinet_unavailable": "Szafy nie ma albo jej chunk nie jest załadowany",
+  "status.patchbay.not_loaded": "chunk niezaładowany",
+  "status.patchbay.probe_missing": "brak sondy lub nie jest podłączona",
+  "status.patchbay.relay_missing": "brak przekaźnika, nie jest podłączony lub załadowany",
+  "status.patchbay.not_supported": "maszyna nie udostępnia tych danych z tej strony",
+  "status.patchbay.unknown_metric": "nieznana wartość: %s",
+  "status.patchbay.no_capacity": "brak pojemności, nie da się policzyć procentów",
+  "status.patchbay.adapter_missing": "brak adaptera: %s",
+  "status.patchbay.adapter_broken": "adapter wyłączony po błędzie: %s",
   "message.patchbay.not_a_device": "To nie jest urządzenie Patchbay"
 }

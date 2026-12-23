@@ -3,21 +3,47 @@ package pl.geesio.patchbay.cabinet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import pl.geesio.patchbay.Patchbay;
+import pl.geesio.patchbay.api.Metric;
+import pl.geesio.patchbay.api.Reading;
+import pl.geesio.patchbay.device.RelayBlock;
+import pl.geesio.patchbay.link.Links;
+import pl.geesio.patchbay.probe.Probes;
 import pl.geesio.patchbay.registry.ModBlockEntities;
+import pl.geesio.patchbay.rule.Rule;
+import pl.geesio.patchbay.rule.RuleEngine;
+import pl.geesio.patchbay.rule.RuleStatus;
 
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
-/** Lista urządzeń szafy. Połączenia zmieniaj przez {@link pl.geesio.patchbay.link.Links}, bo mają dwa końce. */
+/** Urządzenia i reguły szafy. Połączenia zmieniaj przez {@link pl.geesio.patchbay.link.Links}, bo mają dwa końce. */
 public class CabinetBlockEntity extends BlockEntity {
     public static final int MAX_DEVICES = 32;
+    public static final int MAX_RULES = 16;
+    /** Co ile ticków szafa czyta sondy i liczy reguły. */
+    public static final int INTERVAL = 20;
 
     private static final String TAG_DEVICES = "devices";
+    private static final String TAG_RULES = "rules";
+    private static final String TAG_MET = "met_rules";
 
     private final Set<BlockPos> devices = new LinkedHashSet<>();
+    private List<Rule> rules = List.of();
+    /** Reguły spełnione przy ostatnim liczeniu. Zapisywane, bo od tego zależy działanie progu STOP. */
+    private Set<Rule> metRules = Set.of();
+    private List<RuleStatus> statuses = List.of();
 
     public CabinetBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CABINET.get(), pos, state);
@@ -44,10 +70,67 @@ public class CabinetBlockEntity extends BlockEntity {
         }
     }
 
+    /** Reguły od najważniejszej. */
+    public List<Rule> getRules() {
+        return rules;
+    }
+
+    public void setRules(List<Rule> newRules) {
+        if (newRules.size() > MAX_RULES) {
+            throw new IllegalArgumentException("Za dużo reguł: " + newRules.size());
+        }
+        rules = List.copyOf(newRules);
+        Set<Rule> stillMet = new HashSet<>(metRules);
+        stillMet.retainAll(rules);
+        metRules = Set.copyOf(stillMet);
+        statuses = List.of();
+        setChanged();
+    }
+
+    /** Stan reguł z ostatniego liczenia, w kolejności reguł. Pusty, dopóki szafa ich nie policzy. */
+    public List<RuleStatus> getStatuses() {
+        return statuses;
+    }
+
+    static void serverTick(Level level, BlockPos pos, BlockState state, CabinetBlockEntity cabinet) {
+        // przesunięcie zależne od pozycji, żeby szafy nie liczyły wszystkie w tym samym ticku
+        if (Math.floorMod(level.getGameTime() + pos.hashCode(), INTERVAL) == 0) {
+            cabinet.evaluate((ServerLevel) level);
+        }
+    }
+
+    /** Czyta sondy, liczy reguły i ustawia przekaźniki. */
+    public void evaluate(ServerLevel level) {
+        Links.prune(level, this);
+        Set<BlockPos> relays = new LinkedHashSet<>();
+        for (BlockPos pos : devices) {
+            if (level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof RelayBlock) {
+                relays.add(pos);
+            }
+        }
+        RuleEngine.Outcome outcome = RuleEngine.evaluate(rules, metRules, relays,
+                (probe, metric) -> read(level, probe, metric));
+        statuses = outcome.statuses();
+        if (!metRules.equals(outcome.met())) {
+            metRules = outcome.met();
+            setChanged();
+        }
+        for (BlockPos relay : relays) {
+            RelayBlock.setPowered(level, relay, outcome.powered().contains(relay));
+        }
+    }
+
+    private Reading read(ServerLevel level, BlockPos probe, Metric metric) {
+        return devices.contains(probe) ? Probes.read(level, probe, metric)
+                : new Reading.Unavailable(Component.translatable("status.patchbay.probe_missing"));
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putLongArray(TAG_DEVICES, devices.stream().mapToLong(BlockPos::asLong).toArray());
+        saveRules(tag, TAG_RULES, rules);
+        saveRules(tag, TAG_MET, metRules);
     }
 
     @Override
@@ -57,5 +140,24 @@ public class CabinetBlockEntity extends BlockEntity {
         for (long packed : tag.getLongArray(TAG_DEVICES)) {
             devices.add(BlockPos.of(packed));
         }
+        rules = loadRules(tag, TAG_RULES);
+        metRules = Set.copyOf(loadRules(tag, TAG_MET));
+        statuses = List.of();
+    }
+
+    private static void saveRules(CompoundTag tag, String key, Collection<Rule> rules) {
+        if (!rules.isEmpty()) {
+            tag.put(key, Rule.CODEC.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(rules)).getOrThrow());
+        }
+    }
+
+    /** Uszkodzona reguła zostaje pominięta, a pozostałe wczytują się normalnie. */
+    private static List<Rule> loadRules(CompoundTag tag, String key) {
+        return tag.getList(key, Tag.TAG_COMPOUND).stream()
+                .limit(MAX_RULES)
+                .flatMap(entry -> Rule.CODEC.parse(NbtOps.INSTANCE, entry)
+                        .resultOrPartial(error -> Patchbay.LOGGER.warn("Pominięto uszkodzoną regułę: {}", error))
+                        .stream())
+                .toList();
     }
 }
