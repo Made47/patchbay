@@ -6,5 +6,9 @@ stonecutter {
         replace 'net.minecraft.client.gui.GuiGraphics', 'net.minecraft.client.gui.GuiGraphicsExtractor'
         replace 'GuiGraphics ', 'GuiGraphicsExtractor '
         replace 'Mth.clamp(', 'Math.clamp('
+        for (name in ['Furnator', 'Magmator', 'Reactor', 'ReactorPart', 'Solar', 'Thermo']) {
+            replace name + 'Tile', name + 'BlockEntity'
+        }
+        replace '.getGeneration()', '.getEnergyGeneration()'
     }
 }

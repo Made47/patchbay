@@ -22,6 +22,8 @@ import pl.geesio.patchbay.compat.create.CreateCompat;
 import pl.geesio.patchbay.compat.mekanism.MekanismCompat;
 //? if mekanismgenerators
 import pl.geesio.patchbay.compat.mekanismgenerators.MekanismGeneratorsCompat;
+//? if powah
+import pl.geesio.patchbay.compat.powah.PowahCompat;
 //? if ae2
 import pl.geesio.patchbay.compat.ae2.Ae2Compat;
 //? if refinedstorage
@@ -93,6 +95,8 @@ public class Patchbay /*? if fabric {*//*implements ModInitializer *//*?}*/{
         ifLoaded("mekanism", () -> MekanismCompat.init());
         //? if mekanismgenerators
         ifLoaded("mekanismgenerators", () -> MekanismGeneratorsCompat.init());
+        //? if powah
+        ifLoaded("powah", () -> PowahCompat.init());
         //? if ae2
         ifLoaded("ae2", () -> Ae2Compat.init());
         //? if refinedstorage

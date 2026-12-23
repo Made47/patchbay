@@ -11,33 +11,20 @@ import mekanism.generators.common.tile.TileEntityGasGenerator;
 import mekanism.generators.common.tile.TileEntityHeatGenerator;
 import mekanism.generators.common.tile.TileEntitySolarGenerator;
 import mekanism.generators.common.tile.TileEntityWindGenerator;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
-import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.ProbeContext;
-import pl.geesio.patchbay.api.Reading;
-import pl.geesio.patchbay.probe.CapabilityAdapter;
+import pl.geesio.patchbay.probe.EnergyProductionAdapter;
 
-import java.util.Set;
-
-/**
- * Ile FE na tick wytwarza generator. Standardowe API energii podaje tylko stan bufora, z którego kable zabierają
- * energię na bieżąco, więc produkcję zna sam generator; liczby są takie jak w jego oknie.
- */
-final class ProductionAdapter extends CapabilityAdapter<Double> {
-    private static final String RATE = "rate";
-
+/** Produkcja energii w generatorach Mekanism; liczby są takie jak w ich oknach. */
+final class ProductionAdapter extends EnergyProductionAdapter {
     ProductionAdapter() {
         super("energy_production");
     }
 
-    /** Null także dla niezłożonej turbiny lub reaktora: brak danych, a nie zero. */
     @Nullable
     @Override
-    protected Double find(ProbeContext context, @Nullable Direction side) {
-        BlockEntity machine = context.level().getBlockEntity(context.pos());
+    protected Double production(ProbeContext context, @Nullable BlockEntity machine) {
         if (machine instanceof TileEntityBoundingBlock part) { // np. wieża wiatraka
             var main = part.getMainPos();
             machine = context.level().isLoaded(main) ? context.level().getBlockEntity(main) : null;
@@ -79,20 +66,4 @@ final class ProductionAdapter extends CapabilityAdapter<Double> {
         return EnergyUnit.FORGE_ENERGY.convertTo(joules).doubleValue();
     }
     *///?}
-
-    @Override
-    protected Set<String> keys(Double production) {
-        return Set.of(RATE);
-    }
-
-    @Nullable
-    @Override
-    public Reading.Value read(Double production, String key) {
-        return key.equals(RATE) ? new Reading.Value(production, 0) : null;
-    }
-
-    @Override
-    public Component name(Metric metric) {
-        return Component.translatable("metric.patchbay.energy_production");
-    }
 }

@@ -14,16 +14,16 @@ relays switch machines on and off. All code and art are original.
 ## Versions
 | Minecraft | NeoForge | Integrations |
 |---|---|---|
-| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
-| 1.21.1 | 21.1.268 | Create, Mekanism, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
-| 26.1.2 | 26.1.2.130 | AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
-| 26.3 | 26.3.0.119 | AE2, Jade, JEI, REI |
+| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
+| 26.1.2 | 26.1.2.130 | Powah, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
+| 26.3 | 26.3.0.119 | Powah, AE2, Jade, JEI, REI |
 | 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
 | 26.4.1 | 26.4.1.5-beta | AE2, Jade, JEI, REI |
 
 | Minecraft | Fabric API | Integrations |
 |---|---|---|
-| 1.20.1 | 0.92.13 | Create, AE2, KubeJS, Jade, JEI, REI, EMI |
+| 1.20.1 | 0.92.13 | Create, Powah, AE2, KubeJS, Jade, JEI, REI, EMI |
 | 1.21.1 | 0.116.19 | Refined Storage 2, Jade, JEI, REI, EMI |
 | 26.1.2 | 0.155.5 | Refined Storage 2, Jade, JEI, REI |
 | 26.3 | 0.170.0 | Jade, JEI, REI |
@@ -85,6 +85,7 @@ in `versions/*/gradle.properties`.
 | Create | speed and stress of a kinetic network | 6.0.11 |
 | Mekanism | chemicals and temperature | 10.7.20 |
 | Mekanism Generators | energy production of generators | 10.7.20 |
+| Powah | energy production of generators | 6.2.10 |
 | Applied Energistics 2 | items, fluids and energy of the whole network | 19.2.20 |
 | Refined Storage 2 | items, fluids and energy of the whole network | 2.0.10 |
 | JEI / REI / EMI | dragging an item or fluid into a rule or monitor | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -106,6 +107,10 @@ like in any other mod. The probe also works on a face closed in the machine's si
 With Mekanism Generators, a probe on a generator also reads its **energy production** in FE/t: solar, wind, heat, bio and
 gas-burning generators, and any block of a formed industrial turbine or fusion reactor. The number is the one the generator
 itself shows, so it does not depend on how much energy cables take away. A wind generator keeps showing its output when its buffer is full.
+
+### Powah
+A probe reads the **energy production** in FE/t of furnators, magmators, thermo generators and solar panels, and of any
+block of a built reactor. A solar panel keeps showing its output when its buffer is full.
 
 ### AE2 and Refined Storage
 Hang a probe on any block of the network, for example a drive or a controller. It reads the amount of an item or fluid in
@@ -153,7 +158,7 @@ in your mod constructor (`onInitialize` on Fabric). An adapter that throws is lo
 - [x] Rule editor
 - [x] Monitor
 - [x] Create adapter, first alpha
-- [x] Mekanism, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
+- [x] Mekanism, Powah, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Joined monitors
 - [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 and 26.4.1
 - [x] Fabric for the same Minecraft versions
