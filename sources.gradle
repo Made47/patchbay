@@ -1,6 +1,6 @@
 // Klasy integracji, których mod nie ma jeszcze wersji dla tej gry.
 sourceSets.main.java {
-    [create: 'Create', mekanism: 'Mekanism', mekanismgenerators: 'MekanismGenerators', powah: 'Powah', ae2: 'Ae2', refinedstorage: 'RefinedStorage', refinedstorage1: 'RefinedStorage1', kubejs: 'KubeJS'].each { name, tests ->
+    [create: 'Create', mekanism: 'Mekanism', mekanismgenerators: 'MekanismGenerators', powah: 'Powah', generatorgalore: 'GeneratorGalore', bigreactors: 'ExtremeReactors', industrialforegoing: 'IndustrialForegoing', ae2: 'Ae2', refinedstorage: 'RefinedStorage', refinedstorage1: 'RefinedStorage1', kubejs: 'KubeJS'].each { name, tests ->
         if (!project.hasProperty('mod.' + name)) {
             exclude "pl/geesio/patchbay/compat/${name}/**", "pl/geesio/patchbay/gametest/${tests}Tests.java"
         }

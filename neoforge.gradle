@@ -22,7 +22,7 @@ stonecutter {
     constants.put('neoforge', !legacy)
     constants.put('forge', legacy)
     constants.put('fabric', false)
-    for (name in ['create', 'mekanism', 'mekanismgenerators', 'powah', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
+    for (name in ['create', 'mekanism', 'mekanismgenerators', 'powah', 'generatorgalore', 'bigreactors', 'industrialforegoing', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
         constants.put(name, integrations.containsKey(name))
     }
 }

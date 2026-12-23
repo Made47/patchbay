@@ -6,8 +6,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Metric;
@@ -45,6 +48,33 @@ final class CompatTests {
 
     static Reading read(GameTestHelper helper, BlockPos machine, Metric metric) {
         return Probes.read(helper.getLevel(), helper.absolutePos(machine.above()), metric);
+    }
+
+    static double amount(GameTestHelper helper, BlockPos machine, Metric metric) {
+        Reading reading = read(helper, machine, metric);
+        helper.assertTrue(reading instanceof Reading.Value, metric + ": " + reading);
+        return ((Reading.Value) reading).amount();
+    }
+
+    /** Podana produkcja ma się zgadzać z tym, ile energii naprawdę przybywa w generatorze bez odbiorników. */
+    static void assertProduces(GameTestHelper helper, BlockPos generator, Metric production, int from, int ticks) {
+        Metric stored = metric("energy", "stored");
+        double[] before = new double[1];
+        helper.runAfterDelay(from, () -> before[0] = amount(helper, generator, stored));
+        helper.runAfterDelay(from + ticks, () -> {
+            double rate = amount(helper, generator, production);
+            helper.assertTrue(rate > 0, "generator pracuje, a produkcja to " + rate);
+            assertAmount(helper, generator, stored, before[0] + ticks * rate);
+            helper.succeed();
+        });
+    }
+
+    /** Stawia generator z sondą i lej, który podaje do niego węgiel. */
+    static void placeWithCoal(GameTestHelper helper, BlockPos generator, String id) {
+        placeWithProbe(helper, generator, id);
+        BlockPos hopper = generator.west();
+        helper.setBlock(hopper, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.EAST));
+        TestKit.entity(helper, hopper, HopperBlockEntity.class).setItem(0, new ItemStack(Items.COAL, 4));
     }
 
     static void assertAmount(GameTestHelper helper, BlockPos machine, Metric metric, double expected) {

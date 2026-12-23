@@ -13,9 +13,9 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 ## Wersje
 | Minecraft | NeoForge | Integracje |
 |---|---|---|
-| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
-| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
-| 26.1.2 | 26.1.2.130 | Powah, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
+| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
+| 26.1.2 | 26.1.2.130 | Powah, Industrial Foregoing, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
 | 26.3 | 26.3.0.119 | Powah, AE2, Jade, JEI, REI |
 | 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
 | 26.4.1 | 26.4.1.5-beta | AE2, Jade, JEI, REI |
@@ -86,6 +86,9 @@ w `versions/*/gradle.properties`.
 | Mekanism | chemikalia i temperatura | 10.7.20 |
 | Mekanism Generators | produkcja energii w generatorach | 10.7.20 |
 | Powah | produkcja energii w generatorach | 6.2.10 |
+| Generator Galore | produkcja energii w generatorach | 1.3.4 |
+| Extreme Reactors | produkcja energii w generatorach | 2.4.28 |
+| Industrial Foregoing | produkcja energii w generatorach | 3.6.40 |
 | Applied Energistics 2 | przedmioty, płyny i energia całej sieci | 19.2.20 |
 | Refined Storage 2 | przedmioty, płyny i energia całej sieci | 2.0.10 |
 | JEI / REI / EMI | przeciąganie przedmiotu lub płynu do reguły albo monitora | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -104,14 +107,19 @@ Wymaga Create 6.0 lub nowszego.
 Sonda odczytuje każdy chemikal w maszynie i jej **temperaturę** w kelwinach. Przedmioty, płyny i energia (w FE) działają
 jak w innych modach. Sonda działa też na ściance zamkniętej w ustawieniach stron maszyny.
 
-Z modem Mekanism Generators sonda na generatorze odczytuje też **produkcję energii** w FE/t: w generatorach słonecznych,
-wiatrowych, cieplnych, biogeneratorach i gazowych oraz na dowolnym bloku złożonej turbiny przemysłowej lub reaktora fuzyjnego.
-To ta sama liczba, którą podaje sam generator, więc nie zależy od tego, ile energii zabierają kable. Wiatrak pokazuje
-produkcję także wtedy, gdy ma pełny bufor.
+### Produkcja energii
+Sonda na generatorze odczytuje jego **produkcję energii** w FE/t, niezależnie od tego, ile zabierają kable:
 
-### Powah
-Sonda odczytuje **produkcję energii** w FE/t w generatorach na paliwo stałe, na magmę, termicznych i w panelach
-słonecznych oraz na dowolnym bloku zbudowanego reaktora. Panel słoneczny pokazuje produkcję także wtedy, gdy ma pełny bufor.
+| Mod | Generatory |
+|---|---|
+| Mekanism Generators | słoneczne, wiatrowe, cieplne, biogeneratory, gazowe, turbina przemysłowa, reaktor fuzyjny |
+| Powah | na paliwo stałe, na magmę, termiczne, panele słoneczne, reaktor |
+| Generator Galore | wszystkie |
+| Extreme Reactors | reaktor chłodzony pasywnie i turbina; reaktor chłodzony aktywnie wytwarza parę, więc pokazuje 0 |
+| Industrial Foregoing | pitiful, na biopaliwo i grzybniowe (mycelial) |
+
+- W reaktorach i turbinach sonda działa na dowolnym bloku gotowej konstrukcji.
+- Wiatraki Mekanism i panele słoneczne Powah pokazują produkcję także wtedy, gdy mają pełny bufor.
 
 ### AE2 i Refined Storage
 Powieś sondę na dowolnym bloku sieci, na przykład na napędzie albo kontrolerze. Odczyta ilość przedmiotu lub płynu
@@ -161,7 +169,7 @@ do restartu, a pozostałe działają dalej.
 - [x] Edytor reguł
 - [x] Monitor
 - [x] Adapter Create i pierwsza alfa
-- [x] Mekanism, Powah, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
+- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Łączenie monitorów
 - [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 i 26.4.1
 - [x] Fabric dla tych samych wersji Minecrafta
