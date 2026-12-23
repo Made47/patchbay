@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.api.Metric;
+import pl.geesio.patchbay.api.ProbeAdapter;
 import pl.geesio.patchbay.api.ProbeAdapters;
 import pl.geesio.patchbay.cabinet.CabinetView;
 import pl.geesio.patchbay.cabinet.LinkedMenu;
@@ -28,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -35,11 +38,17 @@ import java.util.function.Supplier;
  * Wspólna część okien szafy i monitora: tło, teksty oraz wybór sondy, wartości i przekaźnika z wyszukiwarką.
  * Okno pokazuje albo swój główny widok (metody main), albo listę wyboru.
  */
-abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContainerScreen<M> {
+public abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContainerScreen<M> {
     private record Option(ItemStack icon, Component label, Component detail, Runnable pick) {}
 
-    /** @param back co zrobić po rezygnacji z wyboru */
-    private record Picker(Component title, Component empty, Supplier<List<Option>> options, Runnable back) {}
+    /**
+     * @param onDrop co zrobić z wartością przeciągniętą z JEI, REI lub EMI; null, gdy lista nie wybiera wartości
+     * @param back   co zrobić po rezygnacji z wyboru
+     */
+    private record Picker(Component title, Component empty, Supplier<List<Option>> options,
+                          @Nullable Consumer<Metric> onDrop, Runnable back) {}
+
+    private record DropTarget(Rect2i area, Consumer<Metric> onDrop) {}
 
     protected static final int MARGIN = 8;
     protected static final int TOP = 20;
@@ -52,6 +61,8 @@ abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContainerScree
 
     @Nullable
     private Picker picker;
+    @Nullable
+    private DropTarget dropTarget;
     private String search = "";
     private int optionScroll;
     private List<Option> options = List.of();
@@ -96,20 +107,21 @@ abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContainerScree
     // ---------- wybór z listy ----------
 
     protected final void pickProbe(Consumer<BlockPos> onPick, Runnable back) {
-        pick("gui.patchbay.choose_probe", "gui.patchbay.no_probes", () -> deviceOptions(ModBlocks.PROBE.get(), onPick), back);
+        pick("gui.patchbay.choose_probe", "gui.patchbay.no_probes", () -> deviceOptions(ModBlocks.PROBE.get(), onPick), null, back);
     }
 
     protected final void pickRelay(Consumer<BlockPos> onPick, Runnable back) {
-        pick("gui.patchbay.choose_relay", "gui.patchbay.no_relays", () -> deviceOptions(ModBlocks.RELAY.get(), onPick), back);
+        pick("gui.patchbay.choose_relay", "gui.patchbay.no_relays", () -> deviceOptions(ModBlocks.RELAY.get(), onPick), null, back);
     }
 
     /** Wartości sondy, o którą wcześniej zapytało {@link #requestMetrics}. */
     protected final void pickMetric(Consumer<Metric> onPick, Runnable back) {
-        pick("gui.patchbay.choose_metric", "gui.patchbay.nothing_found", () -> metricOptions(onPick), back);
+        pick("gui.patchbay.choose_metric", "gui.patchbay.nothing_found", () -> metricOptions(onPick), onPick, back);
     }
 
-    private void pick(String title, String empty, Supplier<List<Option>> source, Runnable back) {
-        picker = new Picker(Component.translatable(title), Component.translatable(empty), source, back);
+    private void pick(String title, String empty, Supplier<List<Option>> source,
+                      @Nullable Consumer<Metric> onDrop, Runnable back) {
+        picker = new Picker(Component.translatable(title), Component.translatable(empty), source, onDrop, back);
         search = "";
         optionScroll = 0;
         rebuildWidgets();
@@ -173,12 +185,49 @@ abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContainerScree
         return result;
     }
 
+    // ---------- przeciąganie z JEI, REI i EMI ----------
+
+    /** Wywoływać przy budowaniu widoku. Wartość pochodzi z sondy, o którą zapytało {@link #requestMetrics}. */
+    protected final void acceptDrops(Rect2i area, Consumer<Metric> onDrop) {
+        dropTarget = new DropTarget(area, onDrop);
+    }
+
+    /** Miejsce, na które można teraz upuścić składnik, albo null. Rodzaje: {@link ProbeAdapter#metricFor}. */
+    @Nullable
+    public final Rect2i dropArea(Object content) {
+        return dropTarget != null && droppedMetric(content) != null ? dropTarget.area() : null;
+    }
+
+    public final boolean drop(Object content) {
+        Metric metric = droppedMetric(content);
+        if (dropTarget == null || metric == null) {
+            return false;
+        }
+        dropTarget.onDrop().accept(metric);
+        return true;
+    }
+
+    /** Najpierw wartość, którą sonda teraz widzi, potem pierwszy jej adapter, który zna ten składnik. */
+    @Nullable
+    private Metric droppedMetric(Object content) {
+        ProbeMetricsPayload metrics = menu.getMetrics();
+        if (metrics == null) {
+            return null;
+        }
+        List<Metric> visible = metrics.entries().stream().map(ProbeMetricsPayload.Entry::metric).toList();
+        List<Metric> candidates = visible.stream().map(Metric::adapter).distinct()
+                .map(adapter -> ProbeAdapters.metricFor(adapter, content)).filter(Objects::nonNull).toList();
+        return candidates.stream().filter(visible::contains).findFirst()
+                .orElse(candidates.isEmpty() ? null : candidates.getFirst());
+    }
+
     // ---------- przyciski ----------
 
     @Override
     protected final void init() {
         super.init();
         searchBox = null;
+        dropTarget = null;
         if (picker == null) {
             initMain();
         } else {
@@ -187,6 +236,9 @@ abstract class LinkedScreen<M extends LinkedMenu> extends AbstractContainerScree
     }
 
     private void initPicker(Picker picker) {
+        if (picker.onDrop() != null) {
+            acceptDrops(new Rect2i(leftPos, topPos, imageWidth, imageHeight), picker.onDrop());
+        }
         EditBox box = new EditBox(font, leftPos + MARGIN, topPos + TOP, imageWidth - 2 * MARGIN, 16,
                 Component.translatable("gui.patchbay.search"));
         box.setHint(Component.translatable("gui.patchbay.search"));

@@ -12,8 +12,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Reading;
+import pl.geesio.patchbay.api.RuleChangedEvent;
 import pl.geesio.patchbay.device.DeviceBlock;
 import pl.geesio.patchbay.device.MonitorBlockEntity;
 import pl.geesio.patchbay.device.MonitorContent;
@@ -141,6 +143,7 @@ public class CabinetBlockEntity extends BlockEntity {
         }
         Readings readings = new Readings(source -> read(level, source));
         RuleEngine.Outcome outcome = RuleEngine.evaluate(rules, metRules, relays, readings);
+        List<RuleStatus> previous = statuses;
         statuses = outcome.statuses();
         if (!metRules.equals(outcome.met())) {
             metRules = outcome.met();
@@ -152,6 +155,20 @@ public class CabinetBlockEntity extends BlockEntity {
         for (BlockPos pos : List.copyOf(devices)) {
             if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof MonitorBlockEntity monitor) {
                 monitor.setContent(createContent(monitor.getSources(), readings));
+            }
+        }
+        postChanges(level, rules, previous, statuses);
+    }
+
+    /** Na końcu i na kopiach, bo odbiorca zdarzenia może zmienić szafę. */
+    private void postChanges(ServerLevel level, List<Rule> rules, List<RuleStatus> previous, List<RuleStatus> current) {
+        if (previous.size() != current.size()) {
+            return; // pierwsze liczenie po wczytaniu lub zmianie reguł
+        }
+        for (int i = 0; i < current.size(); i++) {
+            if (previous.get(i).state() != current.get(i).state()) {
+                NeoForge.EVENT_BUS.post(new RuleChangedEvent(level, worldPosition, i, rules.get(i),
+                        previous.get(i).state(), current.get(i)));
             }
         }
     }

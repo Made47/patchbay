@@ -23,6 +23,13 @@ repositories {
             includeGroup "net.createmod.ponder"
         }
     }
+    // Pozostałe integracje
+    maven {
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
+    }
 }
 
 neoForge {
@@ -48,6 +55,7 @@ neoForge {
         // Uruchamia wszystkie testy z pakietu gametest i kończy pracę.
         gameTestServer {
             type = "gameTestServer"
+            gameDirectory = layout.buildDirectory.dir("gametest")
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -64,15 +72,37 @@ neoForge {
 }
 
 dependencies {
-    // Tylko do kompilacji: w grze Create jest opcjonalny.
-    compileOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
+    // Integracje są opcjonalne: tylko do kompilacji, bez zależności przechodnich.
+    // -Pwith=ae2,jei dodaje wybrane mody do uruchamianej gry.
+    var integrations = [
+            create        : ["com.simibubi.create:create-1.21.1:${create_version}"],
+            mekanism      : ["maven.modrinth:mekanism:${mekanism_version}"],
+            ae2           : ["maven.modrinth:ae2:${ae2_version}", "maven.modrinth:guideme:${guideme_version}"],
+            refinedstorage: ["maven.modrinth:refined-storage:${refinedstorage_version}"],
+            kubejs        : ["maven.modrinth:kubejs:${kubejs_version}", "maven.modrinth:rhino:${rhino_version}"],
+            jade          : ["maven.modrinth:jade:${jade_version}"],
+            jei           : ["maven.modrinth:jei:${jei_version}", "maven.modrinth:mezzconfig:${mezzconfig_version}"],
+            emi           : ["maven.modrinth:emi:${emi_version}"],
+            rei           : ["maven.modrinth:rei:${rei_version}", "maven.modrinth:architectury-api:${architectury_version}",
+                             "maven.modrinth:cloth-config:${cloth_config_version}"],
+    ]
+    integrations.values().flatten().each { compileOnly(it) { transitive = false } }
     compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
 
-    // -PwithCreate dodaje Create do uruchamianej gry; swoje biblioteki ma w środku.
-    if (project.hasProperty("withCreate")) {
-        runtimeOnly("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
+    (project.findProperty("with") ?: "").split(",").findAll { it }.each { name ->
+        if (!integrations.containsKey(name)) {
+            throw new GradleException("Nieznana integracja '${name}'. Dostępne: ${integrations.keySet().join(', ')}")
+        }
+        integrations[name].each { runtimeOnly(it) { transitive = false } }
     }
 }
+
+// Skrypty dla testów z KubeJS; świat i ustawienia z run/ zostają nietknięte.
+var copyTestScripts = tasks.register("copyTestScripts", Copy) {
+    from "src/test/kubejs"
+    into layout.buildDirectory.dir("gametest/kubejs")
+}
+tasks.named("runGameTestServer") { dependsOn copyTestScripts }
 
 // Podstawia wartości z gradle.properties do neoforge.mods.toml.
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

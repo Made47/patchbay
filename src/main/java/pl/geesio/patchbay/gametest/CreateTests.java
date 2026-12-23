@@ -38,7 +38,7 @@ import java.util.List;
 
 /**
  * Testy na prawdziwych blokach Create. Rejestruje je CreateCompat, więc działają tylko z tym modem
- * (./gradlew runGameTestServer -PwithCreate).
+ * (./gradlew runGameTestServer -Pwith=create).
  */
 @PrefixGameTestTemplate(false)
 public final class CreateTests {

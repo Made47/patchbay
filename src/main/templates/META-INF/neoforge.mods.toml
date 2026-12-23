@@ -26,6 +26,38 @@ Probes, relays and a control cabinet: rule-based factory control across tech mod
     ordering="AFTER"
     side="BOTH"
 
+# Mekanism - opcjonalnie: chemikalia i temperatura
+[[dependencies.${mod_id}]]
+    modId="mekanism"
+    type="optional"
+    versionRange="[10.7,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Applied Energistics 2 - opcjonalnie: zawartość i energia sieci
+[[dependencies.${mod_id}]]
+    modId="ae2"
+    type="optional"
+    versionRange="[19.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Refined Storage - opcjonalnie: zawartość i energia sieci
+[[dependencies.${mod_id}]]
+    modId="refinedstorage"
+    type="optional"
+    versionRange="[2.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# KubeJS - opcjonalnie: własne adaptery i zdarzenia w skryptach
+[[dependencies.${mod_id}]]
+    modId="kubejs"
+    type="optional"
+    versionRange="[2101.7,)"
+    ordering="AFTER"
+    side="BOTH"
+
 [[dependencies.${mod_id}]]
     modId="minecraft"
     type="required"

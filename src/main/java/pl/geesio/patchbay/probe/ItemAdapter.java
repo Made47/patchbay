@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
@@ -14,6 +15,7 @@ import pl.geesio.patchbay.api.Reading;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Przedmioty: łącznie ({@link #TOTAL}) albo jednego rodzaju (klucz to id przedmiotu). */
 public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
@@ -67,7 +69,7 @@ public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
     }
 
     @Nullable
-    private static Item item(String key) {
+    public static Item item(String key) {
         ResourceLocation id = ResourceLocation.tryParse(key);
         return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
     }
@@ -89,9 +91,16 @@ public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
 
     @Override
     public List<Metric> knownMetrics() {
-        return BuiltInRegistries.ITEM.keySet().stream()
-                .filter(id -> !id.equals(BuiltInRegistries.ITEM.getDefaultKey()))
-                .map(id -> metric(id.toString()))
-                .toList();
+        return knownItems().map(this::metricFor).toList();
+    }
+
+    @Nullable
+    @Override
+    public Metric metricFor(Object content) {
+        return content instanceof Item item ? metric(BuiltInRegistries.ITEM.getKey(item).toString()) : null;
+    }
+
+    public static Stream<Item> knownItems() {
+        return BuiltInRegistries.ITEM.stream().filter(item -> item != Items.AIR);
     }
 }

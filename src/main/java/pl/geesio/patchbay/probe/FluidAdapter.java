@@ -15,6 +15,7 @@ import pl.geesio.patchbay.api.Reading;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Płyny w mB: łącznie ({@link #TOTAL}) albo jednego rodzaju (klucz to id płynu). */
 public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
@@ -61,7 +62,7 @@ public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
     }
 
     @Nullable
-    private static Fluid fluid(String key) {
+    public static Fluid fluid(String key) {
         ResourceLocation id = ResourceLocation.tryParse(key);
         return id == null ? null : BuiltInRegistries.FLUID.getOptional(id).orElse(null);
     }
@@ -83,9 +84,17 @@ public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
 
     @Override
     public List<Metric> knownMetrics() {
-        return BuiltInRegistries.FLUID.keySet().stream()
-                .filter(id -> fluid(id.toString()) instanceof Fluid fluid && fluid.isSource(fluid.defaultFluidState()))
-                .map(id -> metric(id.toString()))
-                .toList();
+        return knownFluids().map(this::metricFor).toList();
+    }
+
+    @Nullable
+    @Override
+    public Metric metricFor(Object content) {
+        return content instanceof Fluid fluid ? metric(BuiltInRegistries.FLUID.getKey(fluid).toString()) : null;
+    }
+
+    /** Bez odmian płynących, bo zbiorniki trzymają tylko źródła. */
+    public static Stream<Fluid> knownFluids() {
+        return BuiltInRegistries.FLUID.stream().filter(fluid -> fluid.isSource(fluid.defaultFluidState()));
     }
 }

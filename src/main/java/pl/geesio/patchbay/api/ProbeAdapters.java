@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -74,6 +75,12 @@ public final class ProbeAdapters {
 
     public static List<Metric> knownMetrics(ResourceLocation adapterId) {
         return ask(adapterId, ProbeAdapter::knownMetrics, List.of());
+    }
+
+    /** Wartość danego adaptera dla przeciągniętego składnika, patrz {@link ProbeAdapter#metricFor}. */
+    @Nullable
+    public static Metric metricFor(ResourceLocation adapterId, Object content) {
+        return ask(adapterId, adapter -> adapter.metricFor(content), null);
     }
 
     private static <T> T ask(ResourceLocation id, Function<ProbeAdapter, T> question, T fallback) {

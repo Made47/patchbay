@@ -1,0 +1,159 @@
+package pl.geesio.patchbay.compat;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+import org.jetbrains.annotations.Nullable;
+import pl.geesio.patchbay.Patchbay;
+import pl.geesio.patchbay.api.Metric;
+import pl.geesio.patchbay.api.ProbeAdapter;
+import pl.geesio.patchbay.api.ProbeContext;
+import pl.geesio.patchbay.api.Reading;
+import pl.geesio.patchbay.probe.FluidAdapter;
+import pl.geesio.patchbay.probe.ItemAdapter;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.ObjLongConsumer;
+import java.util.stream.Stream;
+
+/**
+ * Wspólna część adapterów sieci magazynowych: zawartość całej sieci i jej energia.
+ * Warianty tego samego przedmiotu (np. różnie zaklęte) liczą się razem.
+ *
+ * @param <N> sieć
+ */
+public abstract class NetworkAdapter<N> implements ProbeAdapter {
+    private static final String ENERGY = "energy";
+    private static final String ITEM = "item:";
+    private static final String FLUID = "fluid:";
+    /** Lista dla gracza zaczyna się od największych zapasów; resztę znajdzie wyszukiwarka. */
+    private static final int MAX_LISTED = 200;
+
+    private final ResourceLocation id;
+
+    // Kilka reguł i monitorów czyta zwykle tę samą sieć w jednym ticku. Tylko wątek serwera.
+    private WeakReference<N> cachedNetwork = new WeakReference<>(null);
+    private long cachedTime;
+    private Map<Object, Long> cachedContents = Map.of();
+
+    protected NetworkAdapter(String name) {
+        this.id = Patchbay.id(name);
+    }
+
+    /** Sieć, do której należy blok z sondą, albo null. */
+    @Nullable
+    protected abstract N network(ProbeContext context);
+
+    /** Wyłączona sieć nie pokazuje zawartości, a to nie to samo co pusty magazyn. */
+    protected abstract boolean isOnline(ProbeContext context);
+
+    protected abstract Reading.Value energy(N network);
+
+    /** Podaje każdy {@link Item} i {@link Fluid} z sieci; powtórzenia się sumują. */
+    protected abstract void contents(N network, ObjLongConsumer<Object> output);
+
+    @Override
+    public final ResourceLocation id() {
+        return id;
+    }
+
+    @Override
+    public final boolean supports(ProbeContext context) {
+        return network(context) != null;
+    }
+
+    @Override
+    public final List<Metric> metrics(ProbeContext context) {
+        List<Metric> result = new ArrayList<>();
+        result.add(new Metric(id, ENERGY));
+        N network = network(context);
+        if (network != null && isOnline(context)) {
+            contents(context, network).entrySet().stream()
+                    .sorted(Map.Entry.<Object, Long>comparingByValue().reversed())
+                    .limit(MAX_LISTED)
+                    .map(entry -> metricFor(entry.getKey()))
+                    .forEach(result::add);
+        }
+        return result;
+    }
+
+    @Override
+    public final Reading read(ProbeContext context, Metric metric) {
+        N network = network(context);
+        if (network != null && metric.key().equals(ENERGY)) {
+            return energy(network);
+        }
+        Object content = content(metric.key());
+        if (network == null || content == null) {
+            return new Reading.Unavailable(Component.translatable("status.patchbay.unknown_metric", metric.key()));
+        }
+        if (!isOnline(context)) {
+            return new Reading.Unavailable(Component.translatable("status.patchbay.network_offline"));
+        }
+        return new Reading.Value(contents(context, network).getOrDefault(content, 0L), 0);
+    }
+
+    private Map<Object, Long> contents(ProbeContext context, N network) {
+        long time = context.level().getGameTime();
+        if (cachedNetwork.get() != network || cachedTime != time) {
+            Map<Object, Long> contents = new HashMap<>();
+            contents(network, (content, amount) -> contents.merge(content, amount, Long::sum));
+            cachedNetwork = new WeakReference<>(network);
+            cachedTime = time;
+            cachedContents = contents;
+        }
+        return cachedContents;
+    }
+
+    @Nullable
+    private static Object content(String key) {
+        if (key.startsWith(ITEM)) {
+            return ItemAdapter.item(key.substring(ITEM.length()));
+        }
+        return key.startsWith(FLUID) ? FluidAdapter.fluid(key.substring(FLUID.length())) : null;
+    }
+
+    @Nullable
+    @Override
+    public final Metric metricFor(Object content) {
+        return switch (content) {
+            case Item item -> new Metric(id, ITEM + BuiltInRegistries.ITEM.getKey(item));
+            case Fluid fluid -> new Metric(id, FLUID + BuiltInRegistries.FLUID.getKey(fluid));
+            default -> null;
+        };
+    }
+
+    @Override
+    public final Component name(Metric metric) {
+        if (metric.key().equals(ENERGY)) {
+            return Component.translatable("metric.patchbay.network_energy");
+        }
+        return switch (content(metric.key())) {
+            case Item item -> Component.translatable("metric.patchbay.in_network", item.getDescription());
+            case Fluid fluid -> Component.translatable("metric.patchbay.in_network", fluid.getFluidType().getDescription());
+            case null, default -> Component.literal(metric.key());
+        };
+    }
+
+    @Override
+    public final ItemStack icon(Metric metric) {
+        return switch (content(metric.key())) {
+            case Item item -> new ItemStack(item);
+            case Fluid fluid -> new ItemStack(fluid.getBucket());
+            case null, default -> ItemStack.EMPTY;
+        };
+    }
+
+    @Override
+    public final List<Metric> knownMetrics() {
+        return Stream.concat(ItemAdapter.knownItems().map(this::metricFor), FluidAdapter.knownFluids().map(this::metricFor))
+                .toList();
+    }
+}

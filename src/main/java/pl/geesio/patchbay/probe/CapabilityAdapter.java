@@ -58,8 +58,17 @@ public abstract class CapabilityAdapter<T> implements ProbeAdapter {
                 : new Reading.Unavailable(Component.translatable("status.patchbay.unknown_metric", metric.key()));
     }
 
+    /** Gdy ścianka z sondą jest zamknięta (np. w ustawieniach stron maszyny), wystarczy dostęp bez podanej strony. */
     @Nullable
     private T handler(ProbeContext context) {
-        return context.level().getCapability(capability, context.pos(), context.side());
+        T handler = context.level().getCapability(capability, context.pos(), context.side());
+        if (handler != null) {
+            return handler;
+        }
+        try {
+            return context.level().getCapability(capability, context.pos(), null);
+        } catch (RuntimeException e) {
+            return null; // mod nie obsługuje braku strony; to nie powód, żeby wyłączyć cały adapter
+        }
     }
 }

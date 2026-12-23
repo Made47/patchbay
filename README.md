@@ -8,7 +8,8 @@ relays switch machines on and off. All code and art are original.
 > **Made with AI.** This mod was created with the help of artificial intelligence (Claude by Anthropic),
 > under the direction of the author.
 
-> **Alpha.** Tested with Create 6.0.11, not yet with other tech mods. Back up your world first.
+> **Alpha.** Tested in single player with the mods listed under [Integrations](#integrations), not yet on a dedicated
+> multiplayer server. Back up your world first.
 
 ## Content
 
@@ -43,7 +44,20 @@ stop at a second threshold*. Values can be amounts or percent of capacity.
 A linked monitor shows the values used by the rules. Right-click it to choose up to 4 values yourself.
 Green means that a rule based on the value is active, red means no data; the bar shows how full the machine is.
 
-### Create (optional)
+## Integrations
+All of them are optional. Patchbay works without any of these mods.
+
+| Mod | What it adds | Tested version |
+|---|---|---|
+| Create | speed and stress of a kinetic network | 6.0.11 |
+| Mekanism | chemicals and temperature | 10.7.20 |
+| Applied Energistics 2 | items, fluids and energy of the whole network | 19.2.20 |
+| Refined Storage 2 | items, fluids and energy of the whole network | 2.0.10 |
+| JEI / REI / EMI | dragging an item or fluid into a rule or monitor | 19.76.1 / 16.0.799 / 1.1.24 |
+| Jade | state of cabinets, probes, relays and monitors | 15.10.6 |
+| KubeJS | own probe values, reacting to rules | 2101.7.2 |
+
+### Create
 A probe on a Create shaft, cogwheel or machine reads:
 - **speed** in RPM, regardless of direction; an overstressed network stands still, so it shows 0,
 - **network stress** in SU; as a percentage, anything above 100% means overstressed.
@@ -51,10 +65,48 @@ A probe on a Create shaft, cogwheel or machine reads:
 Create vaults and tanks work like ordinary containers. A relay on a clutch stops everything behind it.
 Requires Create 6.0 or newer.
 
+### Mekanism
+A probe reads every chemical in a machine and its **temperature** in kelvins. Items, fluids and energy (in FE) are read
+like in any other mod. The probe also works on a face closed in the machine's side configuration.
+
+### AE2 and Refined Storage
+Hang a probe on any block of the network, for example a drive or a controller. It reads the amount of an item or fluid in
+the **whole network** and the network's energy. Variants of an item, such as renamed or damaged ones, are counted together.
+A network without power has **no data** instead of zero, so a rule like "iron below 1000" does not start a machine by mistake.
+After power returns, a Refined Storage network has no data for about 2 more seconds, until its storages are back.
+The value list shows the 200 largest entries; the search box finds the rest.
+
+### JEI, REI and EMI
+Drag an item or fluid from the list onto the value button in the rule editor, or onto the open value list in the rule
+editor or monitor.
+
+### KubeJS
+```js
+// kubejs/startup_scripts/patchbay.js
+PatchbayEvents.adapters(event => {
+  event.create('composter')
+    .block('minecraft:composter')
+    .metric('level', 'Compost', block => [Number(block.properties.level), 8])
+})
+```
+```js
+// kubejs/server_scripts/patchbay.js
+PatchbayEvents.ruleChanged(event => {
+  if (event.state == 'active') {
+    console.info(`Rule ${event.number} is active, value: ${event.value}`)
+  }
+})
+```
+A metric function returns a number, `[amount, capacity]`, or `null` when there is no data. States are `disabled`, `idle`,
+`active`, `overridden` and `error` (no data). The event also has `level`, `block` (the cabinet), `metric`, `metricName`,
+`oldState` and `reason`. `Patchbay.read(level, pos, adapter, key)` returns the value read by the probe at `pos` or `null`,
+and `Patchbay.metrics(level, pos)` lists everything that probe can read. Startup scripts need a game restart.
+
 ### Adapters for other mods
 Every mod that exposes the standard NeoForge item, fluid or energy capabilities works without an adapter.
 For other data implement `ProbeAdapter` from `pl.geesio.patchbay.api` and register it with `ProbeAdapters.register`
 in your mod constructor. An adapter that throws is logged and disabled until restart; the others keep working.
+`RuleChangedEvent` on the NeoForge event bus reports every change of a rule's state.
 
 ## Roadmap
 - [x] Blocks, linker, links
@@ -62,6 +114,7 @@ in your mod constructor. An adapter that throws is logged and disabled until res
 - [x] Rule editor
 - [x] Monitor
 - [x] Create adapter, first alpha
+- [x] Mekanism, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 
 ## Building
 Requires **JDK 21**.
@@ -71,7 +124,7 @@ Requires **JDK 21**.
 | `./gradlew build` | jar in `build/libs/` |
 | `./gradlew runClient` | game with the mod |
 | `./gradlew runGameTestServer` | in-game tests |
-| `./gradlew runGameTestServer -PwithCreate` | in-game tests together with Create (also works with `runClient`) |
+| `./gradlew runGameTestServer -Pwith=create,ae2` | tests with other mods: `create`, `mekanism`, `ae2`, `refinedstorage`, `kubejs`, `jade`, `jei`, `rei`, `emi` (also works with `runClient`) |
 | `python3 tools/gen_assets.py` | regenerates assets and data (needs Pillow) |
 
 GitHub Actions builds and tests every push; the jar is under **Actions → (latest run) → Artifacts**.

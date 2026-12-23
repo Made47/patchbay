@@ -4,6 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.ProbeAdapters;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 import pl.geesio.patchbay.cabinet.CabinetMenu;
@@ -151,11 +153,15 @@ public class CabinetScreen extends LinkedScreen<CabinetMenu> {
             requestMetrics(pos);
             closePicker();
         }, this::closePicker));
-        button(x, rowY(1), width, 20, draft.metric == null ? Component.translatable("gui.patchbay.choose_metric")
-                : ProbeAdapters.name(draft.metric), () -> pickMetric(metric -> {
+        Consumer<Metric> setMetric = metric -> {
             draft.metric = metric;
             closePicker();
-        }, this::closePicker)).active = draft.probe != null;
+        };
+        if (draft.probe != null) {
+            acceptDrops(new Rect2i(x, rowY(1), width, 20), setMetric);
+        }
+        button(x, rowY(1), width, 20, draft.metric == null ? Component.translatable("gui.patchbay.choose_metric")
+                : ProbeAdapters.name(draft.metric), () -> pickMetric(setMetric, this::closePicker)).active = draft.probe != null;
 
         button(x, rowY(2), 60, 20, Component.translatable(draft.comparison == Comparison.LESS
                 ? "gui.patchbay.less" : "gui.patchbay.greater"), () -> {
