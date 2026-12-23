@@ -223,6 +223,7 @@ LANG = {
     "metric.patchbay.items_total": ("All items", "Wszystkie przedmioty"),
     "metric.patchbay.fluids_total": ("All fluids", "Wszystkie płyny"),
     "metric.patchbay.energy": ("Energy", "Energia"),
+    "metric.patchbay.energy_production": ("Energy production (FE/t)", "Produkcja energii (FE/t)"),
     "metric.patchbay.create.speed": ("Speed (RPM)", "Prędkość (RPM)"),
     "metric.patchbay.create.stress": ("Network stress (SU)", "Obciążenie sieci (SU)"),
     "metric.patchbay.chemicals_total": ("All chemicals", "Wszystkie chemikalia"),

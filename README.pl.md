@@ -84,6 +84,7 @@ w `versions/*/gradle.properties`.
 |---|---|---|
 | Create | prędkość i obciążenie sieci kinetycznej | 6.0.11 |
 | Mekanism | chemikalia i temperatura | 10.7.20 |
+| Mekanism Generators | produkcja energii w generatorach | 10.7.20 |
 | Applied Energistics 2 | przedmioty, płyny i energia całej sieci | 19.2.20 |
 | Refined Storage 2 | przedmioty, płyny i energia całej sieci | 2.0.10 |
 | JEI / REI / EMI | przeciąganie przedmiotu lub płynu do reguły albo monitora | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -101,6 +102,11 @@ Wymaga Create 6.0 lub nowszego.
 ### Mekanism
 Sonda odczytuje każdy chemikal w maszynie i jej **temperaturę** w kelwinach. Przedmioty, płyny i energia (w FE) działają
 jak w innych modach. Sonda działa też na ściance zamkniętej w ustawieniach stron maszyny.
+
+Z modem Mekanism Generators sonda na generatorze odczytuje też **produkcję energii** w FE/t: w generatorach słonecznych,
+wiatrowych, cieplnych, biogeneratorach i gazowych oraz na dowolnym bloku złożonej turbiny przemysłowej lub reaktora fuzyjnego.
+To ta sama liczba, którą podaje sam generator, więc nie zależy od tego, ile energii zabierają kable. Wiatrak pokazuje
+produkcję także wtedy, gdy ma pełny bufor.
 
 ### AE2 i Refined Storage
 Powieś sondę na dowolnym bloku sieci, na przykład na napędzie albo kontrolerze. Odczyta ilość przedmiotu lub płynu

@@ -10,6 +10,7 @@
   "metric.patchbay.items_total": "Wszystkie przedmioty",
   "metric.patchbay.fluids_total": "Wszystkie płyny",
   "metric.patchbay.energy": "Energia",
+  "metric.patchbay.energy_production": "Produkcja energii (FE/t)",
   "metric.patchbay.create.speed": "Prędkość (RPM)",
   "metric.patchbay.create.stress": "Obciążenie sieci (SU)",
   "metric.patchbay.chemicals_total": "Wszystkie chemikalia",

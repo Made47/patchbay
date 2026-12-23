@@ -10,6 +10,7 @@
   "metric.patchbay.items_total": "All items",
   "metric.patchbay.fluids_total": "All fluids",
   "metric.patchbay.energy": "Energy",
+  "metric.patchbay.energy_production": "Energy production (FE/t)",
   "metric.patchbay.create.speed": "Speed (RPM)",
   "metric.patchbay.create.stress": "Network stress (SU)",
   "metric.patchbay.chemicals_total": "All chemicals",

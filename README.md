@@ -84,6 +84,7 @@ in `versions/*/gradle.properties`.
 |---|---|---|
 | Create | speed and stress of a kinetic network | 6.0.11 |
 | Mekanism | chemicals and temperature | 10.7.20 |
+| Mekanism Generators | energy production of generators | 10.7.20 |
 | Applied Energistics 2 | items, fluids and energy of the whole network | 19.2.20 |
 | Refined Storage 2 | items, fluids and energy of the whole network | 2.0.10 |
 | JEI / REI / EMI | dragging an item or fluid into a rule or monitor | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -101,6 +102,10 @@ Requires Create 6.0 or newer; on Fabric that is the separate mod Create Fabric.
 ### Mekanism
 A probe reads every chemical in a machine and its **temperature** in kelvins. Items, fluids and energy (in FE) are read
 like in any other mod. The probe also works on a face closed in the machine's side configuration.
+
+With Mekanism Generators, a probe on a generator also reads its **energy production** in FE/t: solar, wind, heat, bio and
+gas-burning generators, and any block of a formed industrial turbine or fusion reactor. The number is the one the generator
+itself shows, so it does not depend on how much energy cables take away. A wind generator keeps showing its output when its buffer is full.
 
 ### AE2 and Refined Storage
 Hang a probe on any block of the network, for example a drive or a controller. It reads the amount of an item or fluid in
