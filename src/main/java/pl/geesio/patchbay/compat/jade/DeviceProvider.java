@@ -8,6 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.device.DeviceBlockEntity;
+import pl.geesio.patchbay.device.MonitorBlockEntity;
+import pl.geesio.patchbay.device.MonitorWall;
 import pl.geesio.patchbay.device.RelayBlock;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -21,7 +23,8 @@ enum DeviceProvider implements IBlockComponentProvider, IServerDataProvider<Bloc
 
     @Override
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-        if (accessor.getBlockEntity() instanceof DeviceBlockEntity device) {
+        MonitorBlockEntity monitor = MonitorWall.controller(accessor.getLevel(), accessor.getPosition());
+        if ((monitor != null ? monitor : accessor.getBlockEntity()) instanceof DeviceBlockEntity device) {
             data.putBoolean("linked", device.getCabinet() != null);
             if (device.getCabinet() != null) {
                 data.putLong("cabinet", device.getCabinet().asLong());

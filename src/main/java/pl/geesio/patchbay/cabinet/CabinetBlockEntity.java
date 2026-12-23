@@ -36,6 +36,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Urządzenia i reguły szafy. Połączenia zmieniaj przez {@link pl.geesio.patchbay.link.Links}, bo mają dwa końce. */
 public class CabinetBlockEntity extends BlockEntity {
@@ -154,7 +155,7 @@ public class CabinetBlockEntity extends BlockEntity {
         }
         for (BlockPos pos : List.copyOf(devices)) {
             if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof MonitorBlockEntity monitor) {
-                monitor.setContent(createContent(monitor.getSources(), readings));
+                monitor.setContent(createContent(monitor, readings));
             }
         }
         postChanges(level, rules, previous, statuses);
@@ -174,11 +175,13 @@ public class CabinetBlockEntity extends BlockEntity {
     }
 
     /** Wartości wybrane w monitorze, a gdy żadnych nie wybrano, wartości z reguł od najważniejszej. */
-    private MonitorContent createContent(List<Source> chosen, Readings readings) {
-        List<Source> sources = !chosen.isEmpty() ? chosen
-                : rules.stream().filter(Rule::enabled).map(Rule::source).distinct().limit(MonitorBlockEntity.MAX_LINES).toList();
+    private MonitorContent createContent(MonitorBlockEntity monitor, Readings readings) {
+        List<Source> chosen = monitor.getSources();
+        Stream<Source> sources = !chosen.isEmpty() ? chosen.stream()
+                : rules.stream().filter(Rule::enabled).map(Rule::source).distinct();
         int errors = (int) statuses.stream().filter(status -> status.state() == RuleStatus.State.ERROR).count();
-        return new MonitorContent(sources.stream().map(source -> createLine(source, readings)).toList(), errors);
+        return new MonitorContent(sources.limit(monitor.getCapacity())
+                .map(source -> createLine(source, readings)).toList(), errors);
     }
 
     private MonitorContent.Line createLine(Source source, Readings readings) {

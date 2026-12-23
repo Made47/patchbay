@@ -23,6 +23,21 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+# ---------- łączenie monitorów ----------
+
+MONITOR_FRAME = {"left": (0, 0, 0, 15), "right": (15, 0, 15, 15), "top": (0, 0, 15, 0), "bottom": (0, 15, 15, 15)}
+
+
+def monitor_joints():
+    """Wszystkie zestawy połączonych stron."""
+    sides = list(MONITOR_FRAME)
+    return [tuple(s for i, s in enumerate(sides) if bits >> i & 1) for bits in range(1 << len(sides))]
+
+
+def monitor_name(joined):
+    return "_".join(("monitor", *joined))
+
+
 # ---------- tekstury ----------
 
 def save(img, kind, name):
@@ -90,9 +105,12 @@ def textures():
     save(img, "item", "monitor")
 
     img, d = panel(DARK)                       # w świecie treść rysuje MonitorRenderer
-    d.rectangle((1, 1, 14, 14), fill=EDGE)
-    d.rectangle((0, 0, 15, 15), outline=BODY)
-    save(img, "block", "monitor")
+    for joined in monitor_joints():            # bez ramki po stronach połączonych z innym monitorem
+        d.rectangle((0, 0, 15, 15), fill=EDGE)
+        for side, line in MONITOR_FRAME.items():
+            if side not in joined:
+                d.line(line, fill=BODY)
+        save(img, "block", monitor_name(joined))
 
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -130,11 +148,19 @@ def plate_model(name, inset):
 
 
 def models():
-    for name, inset in (("probe", 4), ("relay", 4), ("relay_on", 4), ("monitor", 0)):
+    for name, inset in (("probe", 4), ("relay", 4), ("relay_on", 4)):
         plate_model(name, inset)
-    for name in ("probe", "monitor"):
-        write_json(ASSETS / f"blockstates/{name}.json", {"variants": {
-            f"facing={d}": {"model": f"patchbay:block/{name}", **rot} for d, rot in ROTATIONS.items()}})
+    write_json(ASSETS / "blockstates/probe.json", {"variants": {
+        f"facing={d}": {"model": "patchbay:block/probe", **rot} for d, rot in ROTATIONS.items()}})
+    variants = {}
+    for joined in monitor_joints():
+        plate_model(monitor_name(joined), 0)
+        for d, rot in ROTATIONS.items():
+            # na podłodze i suficie góra tekstury jest po przeciwnej stronie niż góra treści
+            turn = {"y": 180} if d in ("up", "down") else {}
+            sides = ",".join(f"{side}={str(side in joined).lower()}" for side in MONITOR_FRAME)
+            variants[f"facing={d},{sides}"] = {"model": f"patchbay:block/{monitor_name(joined)}", **rot, **turn}
+    write_json(ASSETS / "blockstates/monitor.json", {"variants": variants})
     write_json(ASSETS / "blockstates/relay.json", {"variants": {
         f"facing={d},powered={str(on).lower()}": {"model": "patchbay:block/relay" + ("_on" if on else ""), **rot}
         for d, rot in ROTATIONS.items() for on in (False, True)}})

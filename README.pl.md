@@ -40,8 +40,18 @@ przestań przy drugim progu*. Wartości to ilości albo procent pojemności.
 - Gdy niezaładowany jest chunk samej szafy, przekaźniki zostają w ostatnim stanie.
 
 ### Monitor
-Podłączony monitor pokazuje wartości używane w regułach. Kliknij go prawym przyciskiem, żeby samemu wybrać do 4 wartości.
+Podłączony monitor pokazuje wartości używane w regułach. Kliknij go prawym przyciskiem, żeby samemu wybrać
+wartości, do 4 na blok.
 Zielony oznacza, że działa reguła oparta na tej wartości, czerwony brak danych, a pasek pokazuje zapełnienie maszyny.
+
+Monitory postawione obok siebie na tej samej powierzchni łączą się w jeden ekran, gdy tworzą pełny prostokąt,
+najwyżej 8 × 6 bloków.
+- Połączony ekran pokazuje do 16 wartości i powiększa tekst, na ile się da.
+- Dla szafy to jedno urządzenie: podłączasz i klikasz dowolną jego część.
+- Trzymaj Shift przy stawianiu monitora, żeby nie łączył się z sąsiadami, na przykład gdy zaczynasz drugi ekran.
+- Monitory podłączone do różnych szaf się nie łączą.
+- Po rozbiciu części ekranu połączenie i wartości zachowuje największa z pozostałych.
+- Monitory postawione przed wersją 0.1.0-alpha.3 połączą się, gdy rozbijesz jeden z nich i postawisz go ponownie.
 
 ## Integracje
 Wszystkie są opcjonalne. Patchbay działa bez żadnego z tych modów.
@@ -115,6 +125,7 @@ do restartu, a pozostałe działają dalej.
 - [x] Monitor
 - [x] Adapter Create i pierwsza alfa
 - [x] Mekanism, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
+- [x] Łączenie monitorów
 
 ## Budowanie
 Wymaga **JDK 21**.

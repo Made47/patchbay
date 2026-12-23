@@ -41,8 +41,17 @@ stop at a second threshold*. Values can be amounts or percent of capacity.
 - If the cabinet's own chunk is unloaded, relays keep their last state.
 
 ### Monitor
-A linked monitor shows the values used by the rules. Right-click it to choose up to 4 values yourself.
+A linked monitor shows the values used by the rules. Right-click it to choose values yourself,
+up to 4 per block.
 Green means that a rule based on the value is active, red means no data; the bar shows how full the machine is.
+
+Monitors placed next to each other on the same surface join into one screen when they form a full rectangle, up to 8 × 6 blocks.
+- A joined screen shows up to 16 values and makes the text as large as it can.
+- For the cabinet it is one device: link or right-click any part of it.
+- Hold Shift while placing a monitor to keep it apart from its neighbors, for example to start a second screen.
+- Monitors linked to different cabinets do not join.
+- When a part is broken, the largest remaining part keeps the link and the values.
+- Monitors placed before 0.1.0-alpha.3 join once you break one of them and place it again.
 
 ## Integrations
 All of them are optional. Patchbay works without any of these mods.
@@ -115,6 +124,7 @@ in your mod constructor. An adapter that throws is logged and disabled until res
 - [x] Monitor
 - [x] Create adapter, first alpha
 - [x] Mekanism, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
+- [x] Joined monitors
 
 ## Building
 Requires **JDK 21**.

@@ -4,11 +4,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 import pl.geesio.patchbay.api.ProbeAdapters;
 import pl.geesio.patchbay.cabinet.CabinetView;
-import pl.geesio.patchbay.device.MonitorBlockEntity;
 import pl.geesio.patchbay.device.MonitorMenu;
 import pl.geesio.patchbay.network.SaveSourcesPayload;
 import pl.geesio.patchbay.probe.Source;
@@ -16,9 +16,13 @@ import pl.geesio.patchbay.probe.Source;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Okno monitora: do czterech wartości w kolejności wyświetlania. Zmiany zapisują się od razu. */
+/** Okno monitora: wartości w kolejności wyświetlania, tyle, ile mieści ekran. Zmiany zapisują się od razu. */
 public class MonitorScreen extends LinkedScreen<MonitorMenu> {
+    private static final int ROW_HEIGHT = 26;
+    private static final int ROWS_SHOWN = 6;
+
     private final List<Source> sources;
+    private int scroll;
     private CabinetView shown = CabinetView.EMPTY;
 
     public MonitorScreen(MonitorMenu menu, Inventory inventory, Component title) {
@@ -29,8 +33,10 @@ public class MonitorScreen extends LinkedScreen<MonitorMenu> {
     @Override
     protected void initMain() {
         shown = menu.getView();
-        int width = imageWidth - 2 * MARGIN;
-        for (int i = 0; i < sources.size(); i++) {
+        scroll = Mth.clamp(scroll, 0, Math.max(0, rows() - ROWS_SHOWN));
+        int fullWidth = imageWidth - 2 * MARGIN;
+        int width = rows() > ROWS_SHOWN ? fullWidth - 6 : fullWidth; // miejsce na pasek przewijania
+        for (int i = scroll; i < Math.min(sources.size(), scroll + ROWS_SHOWN); i++) {
             int index = i;
             Source source = sources.get(i);
             button(leftPos + MARGIN, rowY(i), width - 24, 20, Component.empty()
@@ -42,15 +48,30 @@ public class MonitorScreen extends LinkedScreen<MonitorMenu> {
                 rebuildWidgets();
             }).setTooltip(Tooltip.create(Component.translatable("gui.patchbay.monitor.remove")));
         }
-        if (sources.size() < MonitorBlockEntity.MAX_LINES) {
+        if (canAdd() && sources.size() < scroll + ROWS_SHOWN) {
             button(leftPos + MARGIN, rowY(sources.size()), width, 20,
                     Component.translatable("gui.patchbay.monitor.add"), () -> choose(sources.size()));
         }
-        button(leftPos + MARGIN, topPos + imageHeight - 28, width, 20, CommonComponents.GUI_DONE, this::onClose);
+        button(leftPos + MARGIN, topPos + imageHeight - 28, fullWidth, 20, CommonComponents.GUI_DONE, this::onClose);
     }
 
     private int rowY(int row) {
-        return topPos + TOP + 4 + row * 26;
+        return topPos + TOP + 4 + (row - scroll) * ROW_HEIGHT;
+    }
+
+    private boolean canAdd() {
+        return sources.size() < menu.getCapacity();
+    }
+
+    /** Wartości i przycisk dodawania. */
+    private int rows() {
+        return sources.size() + (canAdd() ? 1 : 0);
+    }
+
+    @Override
+    protected void mainScrolled(int step) {
+        scroll += step;
+        rebuildWidgets();
     }
 
     /** Najpierw sonda, potem jej wartość. {@code index} równy liczbie wartości dodaje nową. */
@@ -69,6 +90,7 @@ public class MonitorScreen extends LinkedScreen<MonitorMenu> {
             sources.set(index, source);
         } else {
             sources.add(source);
+            scroll = rows();
         }
         save();
     }
@@ -92,5 +114,6 @@ public class MonitorScreen extends LinkedScreen<MonitorMenu> {
         if (sources.isEmpty()) {
             centered(g, Component.translatable("gui.patchbay.monitor.hint"), 90, TEXT_LIGHT);
         }
+        scrollbar(g, TOP + 4, ROWS_SHOWN * ROW_HEIGHT - 6, ROWS_SHOWN, scroll, rows());
     }
 }

@@ -1,6 +1,7 @@
 package pl.geesio.patchbay.device;
 
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,6 +27,7 @@ public class MonitorMenu extends LinkedMenu {
     private final MonitorBlockEntity monitor;
     private final ContainerLevelAccess access;
     private final List<Source> initialSources;
+    private final int capacity;
 
     /** Konstruktor klienta. */
     public MonitorMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
@@ -33,13 +35,29 @@ public class MonitorMenu extends LinkedMenu {
         this.monitor = null;
         this.access = ContainerLevelAccess.NULL;
         this.initialSources = SOURCES_CODEC.decode(buffer);
+        this.capacity = buffer.readVarInt();
     }
 
-    public MonitorMenu(int id, Inventory inventory, MonitorBlockEntity monitor, CabinetBlockEntity cabinet) {
+    /**
+     * @param monitor róg ekranu
+     * @param clicked monitor kliknięty przez gracza; od niego liczy się odległość, bo róg może być daleko
+     */
+    public MonitorMenu(int id, Inventory inventory, MonitorBlockEntity monitor, BlockPos clicked, CabinetBlockEntity cabinet) {
         super(ModMenus.MONITOR.get(), id, inventory, cabinet);
         this.monitor = monitor;
-        this.access = ContainerLevelAccess.create(monitor.getLevel(), monitor.getBlockPos());
+        this.access = ContainerLevelAccess.create(monitor.getLevel(), clicked);
         this.initialSources = monitor.getSources();
+        this.capacity = monitor.getCapacity();
+    }
+
+    static void writeOpening(RegistryFriendlyByteBuf buffer, MonitorBlockEntity monitor) {
+        SOURCES_CODEC.encode(buffer, monitor.getSources());
+        buffer.writeVarInt(monitor.getCapacity());
+    }
+
+    /** Ile wartości mieści ekran. */
+    public int getCapacity() {
+        return capacity;
     }
 
     /** Wartości wybrane w chwili otwarcia okna. */
@@ -60,7 +78,7 @@ public class MonitorMenu extends LinkedMenu {
     @Override
     public boolean stillValid(Player player) {
         return stillValid(access, player, ModBlocks.MONITOR.get())
-                && (monitor == null || cabinet != null && !cabinet.isRemoved()
+                && (monitor == null || cabinet != null && !monitor.isRemoved() && !cabinet.isRemoved()
                 && cabinet.getBlockPos().equals(monitor.getCabinet()));
     }
 }

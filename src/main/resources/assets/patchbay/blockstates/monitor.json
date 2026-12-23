@@ -1,28 +1,450 @@
 {
   "variants": {
-    "facing=up": {
-      "model": "patchbay:block/monitor"
-    },
-    "facing=down": {
+    "facing=up,left=false,right=false,top=false,bottom=false": {
       "model": "patchbay:block/monitor",
-      "x": 180
+      "y": 180
     },
-    "facing=north": {
+    "facing=down,left=false,right=false,top=false,bottom=false": {
+      "model": "patchbay:block/monitor",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=false,right=false,top=false,bottom=false": {
       "model": "patchbay:block/monitor",
       "x": 90
     },
-    "facing=south": {
+    "facing=south,left=false,right=false,top=false,bottom=false": {
       "model": "patchbay:block/monitor",
       "x": 90,
       "y": 180
     },
-    "facing=west": {
+    "facing=west,left=false,right=false,top=false,bottom=false": {
       "model": "patchbay:block/monitor",
       "x": 90,
       "y": 270
     },
-    "facing=east": {
+    "facing=east,left=false,right=false,top=false,bottom=false": {
       "model": "patchbay:block/monitor",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=true,right=false,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left",
+      "y": 180
+    },
+    "facing=down,left=true,right=false,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=true,right=false,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left",
+      "x": 90
+    },
+    "facing=south,left=true,right=false,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=true,right=false,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=true,right=false,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=false,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_right",
+      "y": 180
+    },
+    "facing=down,left=false,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_right",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=false,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_right",
+      "x": 90
+    },
+    "facing=south,left=false,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_right",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=false,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_right",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=false,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_right",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=true,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left_right",
+      "y": 180
+    },
+    "facing=down,left=true,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left_right",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=true,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left_right",
+      "x": 90
+    },
+    "facing=south,left=true,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left_right",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=true,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left_right",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=true,right=true,top=false,bottom=false": {
+      "model": "patchbay:block/monitor_left_right",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=false,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_top",
+      "y": 180
+    },
+    "facing=down,left=false,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_top",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=false,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_top",
+      "x": 90
+    },
+    "facing=south,left=false,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_top",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=false,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_top",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=false,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_top",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=true,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_top",
+      "y": 180
+    },
+    "facing=down,left=true,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_top",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=true,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_top",
+      "x": 90
+    },
+    "facing=south,left=true,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_top",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=true,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_top",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=true,right=false,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_top",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=false,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_right_top",
+      "y": 180
+    },
+    "facing=down,left=false,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_right_top",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=false,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_right_top",
+      "x": 90
+    },
+    "facing=south,left=false,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_right_top",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=false,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_right_top",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=false,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_right_top",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=true,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_right_top",
+      "y": 180
+    },
+    "facing=down,left=true,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_right_top",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=true,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_right_top",
+      "x": 90
+    },
+    "facing=south,left=true,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_right_top",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=true,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_right_top",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=true,right=true,top=true,bottom=false": {
+      "model": "patchbay:block/monitor_left_right_top",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=false,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_bottom",
+      "y": 180
+    },
+    "facing=down,left=false,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_bottom",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=false,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_bottom",
+      "x": 90
+    },
+    "facing=south,left=false,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_bottom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=false,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_bottom",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=false,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_bottom",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=true,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_bottom",
+      "y": 180
+    },
+    "facing=down,left=true,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_bottom",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=true,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_bottom",
+      "x": 90
+    },
+    "facing=south,left=true,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_bottom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=true,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_bottom",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=true,right=false,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_bottom",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=false,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_right_bottom",
+      "y": 180
+    },
+    "facing=down,left=false,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_right_bottom",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=false,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_right_bottom",
+      "x": 90
+    },
+    "facing=south,left=false,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_right_bottom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=false,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_right_bottom",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=false,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_right_bottom",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=true,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_bottom",
+      "y": 180
+    },
+    "facing=down,left=true,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_bottom",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=true,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_bottom",
+      "x": 90
+    },
+    "facing=south,left=true,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_bottom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=true,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_bottom",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=true,right=true,top=false,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_bottom",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=false,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_top_bottom",
+      "y": 180
+    },
+    "facing=down,left=false,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_top_bottom",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=false,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_top_bottom",
+      "x": 90
+    },
+    "facing=south,left=false,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_top_bottom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=false,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_top_bottom",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=false,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_top_bottom",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=true,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_top_bottom",
+      "y": 180
+    },
+    "facing=down,left=true,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_top_bottom",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=true,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_top_bottom",
+      "x": 90
+    },
+    "facing=south,left=true,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_top_bottom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=true,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_top_bottom",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=true,right=false,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_top_bottom",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=false,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_right_top_bottom",
+      "y": 180
+    },
+    "facing=down,left=false,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_right_top_bottom",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=false,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_right_top_bottom",
+      "x": 90
+    },
+    "facing=south,left=false,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_right_top_bottom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=false,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_right_top_bottom",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=false,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_right_top_bottom",
+      "x": 90,
+      "y": 90
+    },
+    "facing=up,left=true,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_top_bottom",
+      "y": 180
+    },
+    "facing=down,left=true,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_top_bottom",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,left=true,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_top_bottom",
+      "x": 90
+    },
+    "facing=south,left=true,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_top_bottom",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,left=true,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_top_bottom",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,left=true,right=true,top=true,bottom=true": {
+      "model": "patchbay:block/monitor_left_right_top_bottom",
       "x": 90,
       "y": 90
     }

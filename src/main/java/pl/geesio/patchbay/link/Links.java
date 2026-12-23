@@ -5,6 +5,8 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 import pl.geesio.patchbay.device.DeviceBlockEntity;
+import pl.geesio.patchbay.device.MonitorBlockEntity;
+import pl.geesio.patchbay.device.MonitorWall;
 import pl.geesio.patchbay.device.RelayBlock;
 
 import java.util.List;
@@ -41,6 +43,10 @@ public final class Links {
 
     /** Podłącza urządzenie do szafy albo je odłącza, jeśli już do niej należy. */
     public static Result toggle(Level level, BlockPos cabinetPos, BlockPos devicePos) {
+        MonitorBlockEntity monitor = MonitorWall.controller(level, devicePos);
+        if (monitor != null) {
+            devicePos = monitor.getBlockPos(); // połączone monitory są jednym urządzeniem
+        }
         DeviceBlockEntity device = device(level, devicePos);
         if (device == null) {
             return Result.NOT_A_DEVICE;
@@ -77,6 +83,20 @@ public final class Links {
             cabinet.removeDevice(devicePos);
         }
         release(level, devicePos, device);
+    }
+
+    /**
+     * Przenosi połączenie na sąsiednie urządzenie, które zastępuje poprzednie. Bez sprawdzania zasięgu,
+     * bo łączenie monitorów może przesunąć je najwyżej o kilka bloków.
+     */
+    public static void move(Level level, DeviceBlockEntity from, DeviceBlockEntity to) {
+        CabinetBlockEntity cabinet = cabinetOf(level, from);
+        unlinkDevice(level, from.getBlockPos());
+        if (cabinet != null) {
+            unlinkDevice(level, to.getBlockPos());
+            cabinet.addDevice(to.getBlockPos());
+            to.setCabinet(cabinet.getBlockPos());
+        }
     }
 
     /** Odłącza wszystkie urządzenia szafy, np. gdy jest rozbijana. */

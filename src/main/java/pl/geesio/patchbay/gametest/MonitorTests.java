@@ -61,7 +61,7 @@ public final class MonitorTests {
     @GameTest(template = "empty")
     public static void showsChosenValues(GameTestHelper helper) {
         CabinetBlockEntity cabinet = build(helper);
-        MonitorMenu menu = new MonitorMenu(1, player(helper).getInventory(), monitor(helper), cabinet);
+        MonitorMenu menu = new MonitorMenu(1, player(helper).getInventory(), monitor(helper), helper.absolutePos(MONITOR), cabinet);
         List<Source> chosen = List.of(source(helper, "minecraft:diamond"), source(helper, "minecraft:iron_ingot"));
         helper.assertTrue(menu.saveSources(chosen), "wybór został odrzucony");
         helper.assertValueEqual(content(helper).lines(),
