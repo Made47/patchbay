@@ -1,7 +1,14 @@
 package pl.geesio.patchbay.rule;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
 
 /**
  * Wyjaśnia, co reguła teraz robi.
@@ -22,6 +29,12 @@ public record RuleStatus(State state, @Nullable Double value, @Nullable Componen
         /** Brak danych. */
         ERROR
     }
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, RuleStatus> STREAM_CODEC = StreamCodec.composite(
+            NeoForgeStreamCodecs.enumCodec(State.class), RuleStatus::state,
+            ByteBufCodecs.optional(ByteBufCodecs.DOUBLE), status -> Optional.ofNullable(status.value()),
+            ComponentSerialization.OPTIONAL_STREAM_CODEC, status -> Optional.ofNullable(status.reason()),
+            (state, value, reason) -> new RuleStatus(state, value.orElse(null), reason.orElse(null)));
 
     static RuleStatus error(String key) {
         return error(Component.translatable("status.patchbay." + key));

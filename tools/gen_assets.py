@@ -113,7 +113,8 @@ def plate_model(name, inset):
     a, b = inset, 16 - inset
     side = {"texture": "#side", "uv": [a, 14, b, 16]}
     faces = {f: dict(side) for f in ("north", "south", "west", "east")}
-    faces["up"] = {"texture": "#front", "uv": [a, a, b, b]}
+    # obrót o 180, żeby na ścianie góra tekstury była na górze
+    faces["up"] = {"texture": "#front", "uv": [a, a, b, b], "rotation": 180}
     faces["down"] = {"texture": "#side", "uv": [a, a, b, b], "cullface": "down"}
     write_json(ASSETS / f"models/block/{name}.json", {
         "parent": "minecraft:block/block",
@@ -141,8 +142,11 @@ def models():
         f"facing={d}": {"model": "patchbay:block/cabinet", **({"y": y} if y else {})}
         for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
 
-    for name in ("cabinet", "probe", "relay", "monitor"):
-        write_json(ASSETS / f"models/item/{name}.json", {"parent": f"patchbay:block/{name}"})
+    write_json(ASSETS / "models/item/cabinet.json", {"parent": "patchbay:block/cabinet"})
+    for name, scale in (("probe", 1.7), ("relay", 1.7), ("monitor", 0.9)):
+        write_json(ASSETS / f"models/item/{name}.json", {      # w ekwipunku przodem do gracza
+            "parent": f"patchbay:block/{name}",
+            "display": {"gui": {"rotation": [90, 180, 0], "scale": [scale] * 3}}})
     write_json(ASSETS / "models/item/linker.json", {
         "parent": "minecraft:item/handheld", "textures": {"layer0": "patchbay:item/linker"}})
 
@@ -184,7 +188,53 @@ LANG = {
     "tooltip.patchbay.linker.empty": ("Right-click a control cabinet to select it",
                                       "Kliknij prawym szafę sterowniczą, żeby ją wybrać"),
     "tooltip.patchbay.linker.selected": ("Cabinet: %s, %s, %s", "Szafa: %s, %s, %s"),
-    "message.patchbay.cabinet_status": ("Linked devices: %s / %s", "Podłączone urządzenia: %s / %s"),
+    "metric.patchbay.items_total": ("All items", "Wszystkie przedmioty"),
+    "metric.patchbay.fluids_total": ("All fluids", "Wszystkie płyny"),
+    "metric.patchbay.energy": ("Energy", "Energia"),
+    "gui.patchbay.devices": ("Devices: %s / %s", "Urządzenia: %s / %s"),
+    "gui.patchbay.no_devices": ("Link a probe and a relay with the linker first.",
+                                "Najpierw podłącz łącznikiem sondę i przekaźnik."),
+    "gui.patchbay.no_rules": ("No rules yet. Add the first one below.", "Nie ma jeszcze reguł. Dodaj pierwszą poniżej."),
+    "gui.patchbay.add": ("Add rule", "Dodaj regułę"),
+    "gui.patchbay.enabled": ("ON", "WŁ"),
+    "gui.patchbay.disabled": ("OFF", "WYŁ"),
+    "gui.patchbay.toggle.tooltip": ("Enable or disable the rule", "Włącz lub wyłącz regułę"),
+    "gui.patchbay.delete.tooltip": ("Delete the rule", "Usuń regułę"),
+    "gui.patchbay.up.tooltip": ("Higher rules win", "Wyższe reguły są ważniejsze"),
+    "gui.patchbay.new_rule": ("New rule", "Nowa reguła"),
+    "gui.patchbay.edit_rule": ("Edit rule", "Edycja reguły"),
+    "gui.patchbay.when": ("WHEN", "GDY"),
+    "gui.patchbay.is": ("IS", "JEST"),
+    "gui.patchbay.then": ("THEN", "TO"),
+    "gui.patchbay.stop": ("STOP AT", "STOP PRZY"),
+    "gui.patchbay.less": ("below", "poniżej"),
+    "gui.patchbay.greater": ("above", "powyżej"),
+    "gui.patchbay.amount": ("amount", "ilość"),
+    "gui.patchbay.turn_on": ("on", "włącz"),
+    "gui.patchbay.turn_off": ("off", "wyłącz"),
+    "gui.patchbay.choose_probe": ("Choose a probe", "Wybierz sondę"),
+    "gui.patchbay.choose_metric": ("Choose a value", "Wybierz wartość"),
+    "gui.patchbay.choose_relay": ("Choose a relay", "Wybierz przekaźnik"),
+    "gui.patchbay.enter_threshold": ("Enter a threshold", "Wpisz próg"),
+    "gui.patchbay.bad_stop.less": ("STOP cannot be below the threshold", "STOP nie może być niższy niż próg"),
+    "gui.patchbay.bad_stop.greater": ("STOP cannot be above the threshold", "STOP nie może być wyższy niż próg"),
+    "gui.patchbay.stop.hint": ("same", "tak samo"),
+    "gui.patchbay.stop.tooltip": ("The rule keeps working until the value reaches this threshold, "
+                                  "so the machine does not flicker on and off.",
+                                  "Reguła działa, aż wartość dojdzie do tego progu, "
+                                  "dzięki czemu maszyna nie włącza się i wyłącza bez przerwy."),
+    "gui.patchbay.now": ("Now: %s", "Teraz: %s"),
+    "gui.patchbay.save": ("Save", "Zapisz"),
+    "gui.patchbay.search": ("Search...", "Szukaj..."),
+    "gui.patchbay.nothing_found": ("Nothing found", "Nic nie znaleziono"),
+    "gui.patchbay.no_probes": ("No probes linked", "Brak podłączonych sond"),
+    "gui.patchbay.no_relays": ("No relays linked", "Brak podłączonych przekaźników"),
+    "gui.patchbay.unknown_device": ("Unavailable device", "Niedostępne urządzenie"),
+    "gui.patchbay.state.disabled": ("Disabled", "Wyłączona"),
+    "gui.patchbay.state.idle": ("Waiting: now %s", "Czeka: teraz %s"),
+    "gui.patchbay.state.active": ("Active: now %s", "Aktywna: teraz %s"),
+    "gui.patchbay.state.overridden": ("Overridden by a higher rule: now %s", "Decyduje wyższa reguła: teraz %s"),
+    "gui.patchbay.state.error": ("No data: %s", "Brak danych: %s"),
     "message.patchbay.cabinet_selected": ("Cabinet selected, now click devices",
                                           "Wybrano szafę, teraz klikaj urządzenia"),
     "message.patchbay.selection_cleared": ("Selection cleared", "Wyczyszczono wybór"),

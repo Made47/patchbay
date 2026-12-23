@@ -1,15 +1,19 @@
 package pl.geesio.patchbay.probe;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
+import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.Reading;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Płyny w mB: łącznie ({@link #TOTAL}) albo jednego rodzaju (klucz to id płynu). */
@@ -39,8 +43,7 @@ public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
     public Reading.Value read(IFluidHandler handler, String key) {
         Fluid wanted = null;
         if (!key.equals(TOTAL)) {
-            ResourceLocation id = ResourceLocation.tryParse(key);
-            wanted = id == null ? null : BuiltInRegistries.FLUID.getOptional(id).orElse(null);
+            wanted = fluid(key);
             if (wanted == null) {
                 return null;
             }
@@ -55,5 +58,34 @@ public final class FluidAdapter extends CapabilityAdapter<IFluidHandler> {
             capacity += handler.getTankCapacity(tank);
         }
         return new Reading.Value(amount, capacity);
+    }
+
+    @Nullable
+    private static Fluid fluid(String key) {
+        ResourceLocation id = ResourceLocation.tryParse(key);
+        return id == null ? null : BuiltInRegistries.FLUID.getOptional(id).orElse(null);
+    }
+
+    @Override
+    public Component name(Metric metric) {
+        if (metric.key().equals(TOTAL)) {
+            return Component.translatable("metric.patchbay.fluids_total");
+        }
+        Fluid fluid = fluid(metric.key());
+        return fluid == null ? super.name(metric) : fluid.getFluidType().getDescription();
+    }
+
+    @Override
+    public ItemStack icon(Metric metric) {
+        Fluid fluid = fluid(metric.key());
+        return fluid == null ? ItemStack.EMPTY : new ItemStack(fluid.getBucket());
+    }
+
+    @Override
+    public List<Metric> knownMetrics() {
+        return BuiltInRegistries.FLUID.keySet().stream()
+                .filter(id -> fluid(id.toString()) instanceof Fluid fluid && fluid.isSource(fluid.defaultFluidState()))
+                .map(id -> metric(id.toString()))
+                .toList();
     }
 }

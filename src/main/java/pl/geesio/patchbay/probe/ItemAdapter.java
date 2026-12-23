@@ -1,15 +1,18 @@
 package pl.geesio.patchbay.probe;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
+import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.Reading;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Przedmioty: łącznie ({@link #TOTAL}) albo jednego rodzaju (klucz to id przedmiotu). */
@@ -39,8 +42,7 @@ public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
     public Reading.Value read(IItemHandler handler, String key) {
         Item wanted = null;
         if (!key.equals(TOTAL)) {
-            ResourceLocation id = ResourceLocation.tryParse(key);
-            wanted = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+            wanted = item(key);
             if (wanted == null) {
                 return null;
             }
@@ -62,5 +64,34 @@ public final class ItemAdapter extends CapabilityAdapter<IItemHandler> {
     /** Zwykły slot (limit do 99) mieści jeden stos. Większy limit oznacza magazyn zbiorczy, np. szufladę. */
     private static int slotCapacity(int limit, int stackSize) {
         return limit <= Item.ABSOLUTE_MAX_STACK_SIZE ? Math.min(limit, stackSize) : limit;
+    }
+
+    @Nullable
+    private static Item item(String key) {
+        ResourceLocation id = ResourceLocation.tryParse(key);
+        return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+    }
+
+    @Override
+    public Component name(Metric metric) {
+        if (metric.key().equals(TOTAL)) {
+            return Component.translatable("metric.patchbay.items_total");
+        }
+        Item item = item(metric.key());
+        return item == null ? super.name(metric) : item.getDescription();
+    }
+
+    @Override
+    public ItemStack icon(Metric metric) {
+        Item item = item(metric.key());
+        return item == null ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    @Override
+    public List<Metric> knownMetrics() {
+        return BuiltInRegistries.ITEM.keySet().stream()
+                .filter(id -> !id.equals(BuiltInRegistries.ITEM.getDefaultKey()))
+                .map(id -> metric(id.toString()))
+                .toList();
     }
 }

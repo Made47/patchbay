@@ -7,14 +7,13 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 
 > **Stworzone z pomocą AI.** Mod powstaje przy pomocy sztucznej inteligencji (Claude od Anthropic) pod kierunkiem autora.
 
-> **Wczesna wersja.** Działają bloki, łączenie, odczyty sond i silnik reguł, ale nie ma jeszcze edytora,
-> więc w grze nie da się utworzyć reguły. Monitory są puste.
+> **Wczesna wersja.** Działają bloki, łączenie, sondy, reguły i ich edytor. Monitory są na razie puste.
 
 ## Zawartość
 
 | Przedmiot | Rola |
 |---|---|
-| **Szafa sterownicza** | przechowuje do 32 podłączonych urządzeń; prawy klik pokazuje ich liczbę |
+| **Szafa sterownicza** | przechowuje do 32 podłączonych urządzeń; prawy klik otwiera edytor reguł |
 | **Sonda** | płytka na maszynie, odczytuje przedmioty, płyny i energię przez ściankę, na której wisi |
 | **Przekaźnik** | płytka na maszynie, daje sygnał redstone tylko tej maszynie |
 | **Monitor** | płytka, która pokaże wartości i ostrzeżenia |
@@ -29,6 +28,10 @@ Połączenia są bezprzewodowe, do 64 bloków w jednym wymiarze. Urządzenie nal
 Patchbay nigdy sam nie ładuje chunków.
 
 ### Reguły
+Kliknij szafę prawym przyciskiem, wybierz **Dodaj regułę**, wskaż sondę, wartość i przekaźnik, a potem wpisz próg.
+Wyszukiwarka znajduje też przedmioty, których maszyna teraz nie ma. Kliknij regułę na liście, żeby ją edytować;
+jej trzecia linia wyjaśnia, co reguła robi albo dlaczego nie ma danych.
+
 Szafa wykonuje do 16 reguł, raz na sekundę: *gdy wartość jest poniżej/powyżej progu, włącz lub wyłącz przekaźnik;
 przestań przy drugim progu*. Wartości to ilości albo procent pojemności.
 - O przekaźniku decyduje najwyższa spełniona reguła. Gdy żadna nie jest spełniona, przekaźnik jest wyłączony.
@@ -44,7 +47,7 @@ do restartu, a pozostałe działają dalej.
 ## Plan
 - [x] Bloki, łącznik, połączenia
 - [x] Odczyt przedmiotów, płynów i energii, silnik reguł
-- [ ] Edytor reguł
+- [x] Edytor reguł
 - [ ] Monitor
 - [ ] Adapter Create i pierwsza alfa
 

@@ -2,7 +2,8 @@ package pl.geesio.patchbay.cabinet;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -77,16 +78,21 @@ public class CabinetBlock extends BaseEntityBlock {
                 : createTickerHelper(type, ModBlockEntities.CABINET.get(), CabinetBlockEntity::serverTick);
     }
 
-    /** Do czasu powstania edytora reguł kliknięcie pokazuje liczbę podłączonych urządzeń. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof CabinetBlockEntity cabinet) {
-            Links.prune(level, cabinet);
-            player.displayClientMessage(Component.translatable("message.patchbay.cabinet_status",
-                    cabinet.getDevices().size(), CabinetBlockEntity.MAX_DEVICES), true);
+        if (!level.isClientSide) {
+            player.openMenu(getMenuProvider(state, level, pos));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Nullable
+    @Override
+    protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof CabinetBlockEntity cabinet
+                ? new SimpleMenuProvider((id, inventory, player) -> new CabinetMenu(id, inventory, cabinet), getName())
+                : null;
     }
 
     @Override

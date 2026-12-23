@@ -5,11 +5,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
+import pl.geesio.patchbay.network.ModNetwork;
 import pl.geesio.patchbay.probe.Probes;
 import pl.geesio.patchbay.registry.ModBlockEntities;
 import pl.geesio.patchbay.registry.ModBlocks;
 import pl.geesio.patchbay.registry.ModDataComponents;
 import pl.geesio.patchbay.registry.ModItems;
+import pl.geesio.patchbay.registry.ModMenus;
 import pl.geesio.patchbay.registry.ModTabs;
 
 /** Patchbay - sondy, przekaźniki i szafa sterownicza spinające maszyny z różnych modów. */
@@ -23,7 +25,9 @@ public class Patchbay {
         ModItems.ITEMS.register(modBus);
         ModDataComponents.COMPONENTS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        ModMenus.MENUS.register(modBus);
         ModTabs.TABS.register(modBus);
+        modBus.addListener(ModNetwork::register);
         Probes.registerBuiltIn();
     }
 

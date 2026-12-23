@@ -8,14 +8,13 @@ relays switch machines on and off. All code and art are original.
 > **Made with AI.** This mod was created with the help of artificial intelligence (Claude by Anthropic),
 > under the direction of the author.
 
-> **Early development.** Blocks, linking, probe readings and the rule engine work, but there is no rule editor yet,
-> so rules cannot be created in game. Monitors stay blank.
+> **Early development.** Blocks, linking, probes, rules and the rule editor work. Monitors stay blank for now.
 
 ## Content
 
 | Item | Role |
 |---|---|
-| **Control Cabinet** | keeps up to 32 linked devices; right-click shows how many are linked |
+| **Control Cabinet** | keeps up to 32 linked devices; right-click opens the rule editor |
 | **Probe** | plate on a machine, reads items, fluids and energy through the face it hangs on |
 | **Relay** | plate on a machine, gives a redstone signal to that machine only |
 | **Monitor** | plate that will show values and warnings |
@@ -30,6 +29,10 @@ Links are wireless, up to 64 blocks within one dimension. A device belongs to on
 Patchbay never loads chunks by itself.
 
 ### Rules
+Right-click a cabinet, press **Add rule**, pick a probe, a value and a relay, and enter a threshold.
+The search box also finds items the machine does not contain right now. Click a rule in the list to edit it;
+its third line explains what it is doing or why it has no data.
+
 A cabinet runs up to 16 rules, once per second: *when a value is below/above a threshold, switch a relay on or off;
 stop at a second threshold*. Values can be amounts or percent of capacity.
 - The topmost rule that is met decides about a relay. If no rule is met, the relay is off.
@@ -44,7 +47,7 @@ in your mod constructor. An adapter that throws is logged and disabled until res
 ## Roadmap
 - [x] Blocks, linker, links
 - [x] Reading items, fluids and energy, rule engine
-- [ ] Rule editor
+- [x] Rule editor
 - [ ] Monitor
 - [ ] Create adapter, first alpha
 

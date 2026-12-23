@@ -3,6 +3,7 @@ package pl.geesio.patchbay.api;
 import com.mojang.logging.LogUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.function.Function;
 
 /**
  * Lista adapterów. Adapter, który rzuci wyjątek, zostaje wyłączony do restartu gry, a pozostałe działają dalej.
@@ -60,6 +62,30 @@ public final class ProbeAdapters {
             }
         }
         return unavailable("adapter_broken", metric.adapter().toString());
+    }
+
+    public static Component name(Metric metric) {
+        return ask(metric.adapter(), adapter -> adapter.name(metric), Component.literal(metric.key()));
+    }
+
+    public static ItemStack icon(Metric metric) {
+        return ask(metric.adapter(), adapter -> adapter.icon(metric), ItemStack.EMPTY);
+    }
+
+    public static List<Metric> knownMetrics(ResourceLocation adapterId) {
+        return ask(adapterId, ProbeAdapter::knownMetrics, List.of());
+    }
+
+    private static <T> T ask(ResourceLocation id, Function<ProbeAdapter, T> question, T fallback) {
+        ProbeAdapter adapter = ADAPTERS.get(id);
+        if (adapter != null && !BROKEN.contains(id)) {
+            try {
+                return question.apply(adapter);
+            } catch (RuntimeException | LinkageError e) {
+                disable(adapter, e);
+            }
+        }
+        return fallback;
     }
 
     private static void disable(ProbeAdapter adapter, Throwable error) {

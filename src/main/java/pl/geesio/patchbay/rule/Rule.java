@@ -2,10 +2,15 @@ package pl.geesio.patchbay.rule;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import pl.geesio.patchbay.api.Metric;
+import pl.geesio.patchbay.cabinet.CabinetBlockEntity;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -48,10 +53,22 @@ public record Rule(boolean enabled, BlockPos probe, Metric metric, Comparison co
             Codec.BOOL.fieldOf("turn_on").forGetter(Rule::turnOn)
     ).apply(i, Rule::new));
 
+    public static final StreamCodec<ByteBuf, List<Rule>> LIST_STREAM_CODEC =
+            ByteBufCodecs.fromCodec(CODEC).apply(ByteBufCodecs.list(CabinetBlockEntity.MAX_RULES));
+
     public Rule {
         probe = probe.immutable();
         relay = relay.immutable();
         stop = comparison == Comparison.LESS ? Math.max(stop, threshold) : Math.min(stop, threshold);
+    }
+
+    public Rule withEnabled(boolean value) {
+        return new Rule(value, probe, metric, comparison, unit, threshold, stop, relay, turnOn);
+    }
+
+    /** Czy progi są liczbami, z którymi da się coś porównać. */
+    public boolean isValid() {
+        return Double.isFinite(threshold) && Double.isFinite(stop);
     }
 
     /** Czy reguła jest spełniona, biorąc pod uwagę, czy była spełniona poprzednio. */

@@ -8,11 +8,13 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.Reading;
+import pl.geesio.patchbay.device.DeviceBlock;
 import pl.geesio.patchbay.device.RelayBlock;
 import pl.geesio.patchbay.link.Links;
 import pl.geesio.patchbay.probe.Probes;
@@ -44,6 +46,8 @@ public class CabinetBlockEntity extends BlockEntity {
     /** Reguły spełnione przy ostatnim liczeniu. Zapisywane, bo od tego zależy działanie progu STOP. */
     private Set<Rule> metRules = Set.of();
     private List<RuleStatus> statuses = List.of();
+    /** Rośnie przy każdej zmianie reguł. Nie jest zapisywany, bo okna i tak nie przeżywają restartu. */
+    private int revision;
 
     public CabinetBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CABINET.get(), pos, state);
@@ -84,12 +88,34 @@ public class CabinetBlockEntity extends BlockEntity {
         stillMet.retainAll(rules);
         metRules = Set.copyOf(stillMet);
         statuses = List.of();
+        revision++;
         setChanged();
     }
 
     /** Stan reguł z ostatniego liczenia, w kolejności reguł. Pusty, dopóki szafa ich nie policzy. */
     public List<RuleStatus> getStatuses() {
         return statuses;
+    }
+
+    public int getRevision() {
+        return revision;
+    }
+
+    CabinetView createView() {
+        return new CabinetView(revision, devices.stream().map(this::viewDevice).toList(), rules, statuses);
+    }
+
+    private CabinetView.Device viewDevice(BlockPos pos) {
+        if (!level.isLoaded(pos)) {
+            return CabinetView.Device.unloaded(pos);
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof DeviceBlock)) {
+            return CabinetView.Device.unloaded(pos);
+        }
+        BlockPos machine = DeviceBlock.supportPos(pos, state);
+        return new CabinetView.Device(pos, state.getBlock(),
+                level.isLoaded(machine) ? level.getBlockState(machine).getBlock() : Blocks.AIR);
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, CabinetBlockEntity cabinet) {

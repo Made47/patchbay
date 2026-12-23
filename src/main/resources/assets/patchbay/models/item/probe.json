@@ -1,3 +1,17 @@
 {
-  "parent": "patchbay:block/probe"
+  "parent": "patchbay:block/probe",
+  "display": {
+    "gui": {
+      "rotation": [
+        90,
+        180,
+        0
+      ],
+      "scale": [
+        1.7,
+        1.7,
+        1.7
+      ]
+    }
+  }
 }

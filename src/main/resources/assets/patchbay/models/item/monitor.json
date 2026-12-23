@@ -1,3 +1,17 @@
 {
-  "parent": "patchbay:block/monitor"
+  "parent": "patchbay:block/monitor",
+  "display": {
+    "gui": {
+      "rotation": [
+        90,
+        180,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
 }
