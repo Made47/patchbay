@@ -7,6 +7,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -158,6 +159,21 @@ public final class MonitorWallTests {
         helper.succeed();
     }
 
+    /** Na bloku z oknem Shift jest potrzebny, żeby w ogóle postawić monitor, więc nie rozdziela ekranu. */
+    @ModTest
+    public static void sneakingJoinsOnMachines(GameTestHelper helper) {
+        placeByHand(helper, 0, 0, true, Blocks.FURNACE);
+        placeByHand(helper, 1, 0, true, Blocks.CRAFTING_TABLE);
+        placeByHand(helper, 0, 1, true, Blocks.BARREL);
+        placeByHand(helper, 1, 1, true, Blocks.FURNACE);
+        for (int column = 0; column < 2; column++) {
+            for (int row = 0; row < 2; row++) {
+                assertScreen(helper, column, row, new ScreenPart(column, row, 2, 2));
+            }
+        }
+        helper.succeed();
+    }
+
     // ---------- pomocnicze ----------
 
     private static BlockPos cell(int column, int row) {
@@ -172,8 +188,12 @@ public final class MonitorWallTests {
     }
 
     private static void placeByHand(GameTestHelper helper, int column, int row, boolean sneaking) {
+        placeByHand(helper, column, row, sneaking, Blocks.STONE);
+    }
+
+    private static void placeByHand(GameTestHelper helper, int column, int row, boolean sneaking, Block support) {
         BlockPos wall = cell(column, row).south();
-        helper.setBlock(wall, Blocks.STONE);
+        helper.setBlock(wall, support);
         Player player = TestKit.player(helper);
         player.setShiftKeyDown(sneaking);
         ItemStack stack = new ItemStack(ModBlocks.MONITOR.get());

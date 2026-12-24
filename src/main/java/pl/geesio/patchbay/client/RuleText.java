@@ -31,7 +31,7 @@ final class RuleText {
         if (Math.abs(value) < 10_000) {
             return number(value);
         }
-        String[] suffixes = {"k", "M", "G", "T"};
+        String[] suffixes = {"k", "M", "G", "T", "P", "E"};
         double scaled = value / 1000;
         int suffix = 0;
         while (Math.abs(scaled) >= 1000 && suffix < suffixes.length - 1) {

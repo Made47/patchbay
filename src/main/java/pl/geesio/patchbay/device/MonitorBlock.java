@@ -45,13 +45,22 @@ public class MonitorBlock extends DeviceBlock {
         builder.add(LEFT, RIGHT, TOP, BOTTOM);
     }
 
-    /** Ze wciśniętym Shift monitor zostaje osobny, tak jak skrzynia. */
+    /**
+     * Ze wciśniętym Shift monitor zostaje osobny, tak jak skrzynia. Nie dotyczy to maszyn: na nich bez Shift
+     * otworzyłoby się okno, więc Shift nie znaczy, że gracz chce osobnego ekranu.
+     */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide()) {
-            MonitorWall.place(level, pos, placer instanceof Player player && player.isSecondaryUseActive());
+            MonitorWall.place(level, pos, placer instanceof Player player && player.isSecondaryUseActive()
+                    && !reactsToClick(level, supportPos(pos, state)));
         }
+    }
+
+    /** Okna maszyny nie da się wykryć bez kliknięcia, więc liczy się każdy blok z BlockEntity, a do tego np. stół rzemieślniczy. */
+    private static boolean reactsToClick(Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) != null || level.getBlockState(pos).getMenuProvider(level, pos) != null;
     }
 
     @Override

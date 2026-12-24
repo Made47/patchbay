@@ -72,6 +72,8 @@ najwyżej 8 × 6 bloków.
 - Połączony ekran pokazuje do 16 wartości i powiększa tekst, na ile się da.
 - Dla szafy to jedno urządzenie: podłączasz i klikasz dowolną jego część.
 - Trzymaj Shift przy stawianiu monitora, żeby nie łączył się z sąsiadami, na przykład gdy zaczynasz drugi ekran.
+- Na maszynach i innych blokach z oknem monitory postawione z Shiftem się łączą, bo bez Shifta nie dałoby się ich tam
+  postawić.
 - Monitory podłączone do różnych szaf się nie łączą.
 - Po rozbiciu części ekranu połączenie i wartości zachowuje największa z pozostałych.
 - Monitory postawione przed wersją 0.1.0-alpha.3 połączą się, gdy rozbijesz jeden z nich i postawisz go ponownie.
@@ -83,7 +85,7 @@ w `versions/*/gradle.properties`.
 | Mod | Co dodaje | Testowane na NeoForge 1.21.1 |
 |---|---|---|
 | Create | prędkość i obciążenie sieci kinetycznej | 6.0.11 |
-| Mekanism | chemikalia i temperatura | 10.7.20 |
+| Mekanism | chemikalia, temperatura, macierz indukcyjna | 10.7.20 |
 | Mekanism Generators | produkcja energii w generatorach | 10.7.20 |
 | Powah | produkcja energii w generatorach | 6.2.10 |
 | Generator Galore | produkcja energii w generatorach | 1.3.4 |
@@ -107,6 +109,12 @@ Wymaga Create 6.0 lub nowszego.
 ### Mekanism
 Sonda odczytuje każdy chemikal w maszynie i jej **temperaturę** w kelwinach. Przedmioty, płyny i energia (w FE) działają
 jak w innych modach. Sonda działa też na ściance zamkniętej w ustawieniach stron maszyny.
+
+Na dowolnym bloku ściany złożonej **macierzy indukcyjnej** (Induction Matrix), także na szkle, sonda odczytuje:
+- **energię macierzy** w FE; stopień naładowania zobaczysz, ustawiając regułę na procenty,
+- **wejście** i **wyjście macierzy** w FE/t; 100% to limit przepływu jej dostawców (providers).
+
+Na porcie macierzy lista ma też zwykłą „Energię”. Kończy się ona na około 2,1 mld FE, więc używaj „Energii macierzy”.
 
 ### Produkcja energii
 Sonda na generatorze odczytuje jego **produkcję energii** w FE/t, niezależnie od tego, ile zabierają kable:

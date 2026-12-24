@@ -72,6 +72,8 @@ Monitors placed next to each other on the same surface join into one screen when
 - A joined screen shows up to 16 values and makes the text as large as it can.
 - For the cabinet it is one device: link or right-click any part of it.
 - Hold Shift while placing a monitor to keep it apart from its neighbors, for example to start a second screen.
+- On machines and other blocks that open a window, monitors placed with Shift do join, because there you need Shift to
+  place them at all.
 - Monitors linked to different cabinets do not join.
 - When a part is broken, the largest remaining part keeps the link and the values.
 - Monitors placed before 0.1.0-alpha.3 join once you break one of them and place it again.
@@ -83,7 +85,7 @@ in `versions/*/gradle.properties`.
 | Mod | What it adds | Tested on NeoForge 1.21.1 |
 |---|---|---|
 | Create | speed and stress of a kinetic network | 6.0.11 |
-| Mekanism | chemicals and temperature | 10.7.20 |
+| Mekanism | chemicals, temperature, induction matrix | 10.7.20 |
 | Mekanism Generators | energy production of generators | 10.7.20 |
 | Powah | energy production of generators | 6.2.10 |
 | Generator Galore | energy production of generators | 1.3.4 |
@@ -107,6 +109,12 @@ Requires Create 6.0 or newer; on Fabric that is the separate mod Create Fabric.
 ### Mekanism
 A probe reads every chemical in a machine and its **temperature** in kelvins. Items, fluids and energy (in FE) are read
 like in any other mod. The probe also works on a face closed in the machine's side configuration.
+
+On any wall block of a finished **induction matrix**, also on structural glass, a probe reads:
+- **matrix energy** in FE; for the state of charge set a rule to percent,
+- **matrix input** and **matrix output** in FE/t; 100% is the transfer limit of its providers.
+
+On an induction port the list also has the plain "Energy" value. It stops at about 2.1 billion FE, so use "Matrix energy".
 
 ### Energy production
 A probe on a generator reads its **energy production** in FE/t, whatever amount the cables take away:

@@ -11,6 +11,7 @@ public final class MekanismCompat {
     public static void init() {
         ProbeAdapters.register(new ChemicalAdapter());
         ProbeAdapters.register(new HeatAdapter());
+        ProbeAdapters.register(new InductionMatrixAdapter());
         TestRegistry.add(MekanismTests.class);
     }
 }
