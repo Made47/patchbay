@@ -60,6 +60,14 @@ public final class Storages {
     /** Ilości w mB. */
     public record Tank(@Nullable Fluid content, long amount, long capacity) {}
 
+    /** Przelicza ilość płynu z jednostek loadera na mB. Fabric liczy płyny w kroplach: 81 na 1 mB. */
+    public static long milliBuckets(long amount) {
+        //? if fabric
+        /*return amount / (FluidConstants.BUCKET / 1000);*/
+        //? if !fabric
+        return amount;
+    }
+
     //? if neoforge {
     /** Dowolne API udostępniane przez blok, także z innego moda. */
     @Nullable
@@ -116,11 +124,6 @@ public final class Storages {
                     milliBuckets(view.getAmount()), milliBuckets(view.getCapacity())));
         }
         return tanks;
-    }
-
-    /^* Fabric liczy płyny w kroplach: 81 na 1 mB. ^/
-    private static long milliBuckets(long droplets) {
-        return droplets / (FluidConstants.BUCKET / 1000);
     }
 
     @Nullable

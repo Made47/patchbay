@@ -132,6 +132,13 @@ Sieć bez prądu ma **brak danych**, a nie zero, więc reguła „żelaza poniż
 Po powrocie prądu sieć Refined Storage nie ma danych jeszcze przez około 2 sekundy, aż wrócą jej magazyny.
 Lista wartości pokazuje 200 największych pozycji; resztę znajduje wyszukiwarka.
 
+**Dyski na przedmioty** i **Dyski na płyny** pokazują, jak pełne są dyski całej sieci. Ustaw regułę na procenty, np.
+„dyski na przedmioty powyżej 90%”, żeby dostać ostrzeżenie, zanim w sieci zabraknie miejsca.
+- AE2: liczy komórki w napędach i skrzyniach ME, w bajtach. Komórka ma też limit rodzajów przedmiotów, więc może odmówić
+  nowego przedmiotu, zanim zajmie wszystkie bajty.
+- Refined Storage: liczy dyski w napędach i bloki magazynowe, w sztukach albo mB.
+- Zewnętrzne magazyny (magistrala magazynowa, magazyn zewnętrzny) i dyski kreatywne się nie liczą.
+
 ### JEI, REI i EMI
 Przeciągnij przedmiot lub płyn z listy na przycisk wartości w edytorze reguł albo na otwartą listę wartości
 w edytorze reguł lub monitorze. W REI 26.1.819 dla Minecrafta 26.1.2 przeciąganie nie działa, także poza Patchbay;

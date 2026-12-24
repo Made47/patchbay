@@ -22,6 +22,8 @@ import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.Reading;
 import pl.geesio.patchbay.probe.Probes;
 
+import java.util.List;
+
 import static pl.geesio.patchbay.gametest.TestKit.entity;
 import static pl.geesio.patchbay.gametest.TestKit.equal;
 
@@ -33,6 +35,8 @@ public final class Ae2Tests {
     private static final BlockPos CELL = DRIVE.east();
     private static final Metric IRON = CompatTests.metric("ae2", "item:minecraft:iron_ingot");
     private static final Metric WATER = CompatTests.metric("ae2", "fluid:minecraft:water");
+    private static final Metric ITEM_DISKS = CompatTests.metric("ae2", "disks:item");
+    private static final Metric FLUID_DISKS = CompatTests.metric("ae2", "disks:fluid");
     private static final Metric ENERGY = CompatTests.metric("ae2", "energy");
 
     @ModTest(timeoutTicks = 300)
@@ -52,18 +56,25 @@ public final class Ae2Tests {
             /*named.setHoverName(Component.literal("x"));*/
             insert(helper, grid, AEItemKey.of(Items.IRON_INGOT), 100);
             insert(helper, grid, AEItemKey.of(named), 7);
-            insert(helper, grid, AEFluidKey.of(Fluids.WATER), 2500);
+            insert(helper, grid, AEFluidKey.of(Fluids.WATER), AEFluidKey.AMOUNT_BUCKET * 5L / 2);
         }).thenIdle(5).thenExecute(() -> {
             CompatTests.assertAmount(helper, DRIVE, IRON, 107);
             CompatTests.assertAmount(helper, DRIVE, WATER, 2500);
+            // każdy rodzaj zajmuje 8 bajtów, do tego bajt na 8 przedmiotów albo 8 wiader
+            CompatTests.assertFill(helper, DRIVE, ITEM_DISKS, 2 * 8 + 14, 1024);
+            CompatTests.assertFill(helper, DRIVE, FLUID_DISKS, 8 + 1, 1024);
             helper.assertTrue(CompatTests.read(helper, DRIVE, ENERGY) instanceof Reading.Value value && value.amount() > 0,
                     "energia sieci");
             var metrics = Probes.metrics(helper.getLevel(), helper.absolutePos(DRIVE.above()));
-            helper.assertTrue(metrics.contains(IRON) && metrics.contains(WATER), "lista wartości: " + metrics);
+            helper.assertTrue(metrics.containsAll(List.of(IRON, WATER, ITEM_DISKS, FLUID_DISKS)), "lista wartości: " + metrics);
+            drive.getInternalInventory().setItemDirect(1, ItemStack.EMPTY);
+        }).thenWaitUntil(() -> CompatTests.assertUnavailable(helper, DRIVE, FLUID_DISKS)).thenExecute(() -> {
+            CompatTests.assertFill(helper, DRIVE, ITEM_DISKS, 2 * 8 + 14, 1024);
             helper.setBlock(CELL, Blocks.AIR);
-        }).thenWaitUntil(() -> helper.assertTrue(
-                CompatTests.read(helper, DRIVE, IRON) instanceof Reading.Unavailable, "AE2 bez prądu nadal podaje żelazo")
-        ).thenSucceed();
+        }).thenWaitUntil(() -> {
+            CompatTests.assertUnavailable(helper, DRIVE, IRON);
+            CompatTests.assertUnavailable(helper, DRIVE, ITEM_DISKS);
+        }).thenSucceed();
     }
 
     private static ItemStack cell(String name) {

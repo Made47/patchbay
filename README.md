@@ -131,6 +131,13 @@ A network without power has **no data** instead of zero, so a rule like "iron be
 After power returns, a Refined Storage network has no data for about 2 more seconds, until its storages are back.
 The value list shows the 200 largest entries; the search box finds the rest.
 
+**Item disks** and **Fluid disks** show how full the whole network's disks are. Set a rule to percent, for example
+"item disks above 90%", to get a warning before the network runs out of space.
+- AE2: counts cells in drives and ME chests, in bytes. A cell also has a limit of item types, so it can refuse a new item
+  before all its bytes are used.
+- Refined Storage: counts disks in disk drives and storage blocks, in items or mB.
+- External storage (a storage bus, an external storage) and creative disks are not counted.
+
 ### JEI, REI and EMI
 Drag an item or fluid from the list onto the value button in the rule editor, or onto the open value list in the rule
 editor or monitor. Dragging does not work in REI 26.1.819 for Minecraft 26.1.2, also outside Patchbay; use JEI there.

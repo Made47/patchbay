@@ -3,12 +3,17 @@ package pl.geesio.patchbay.compat.refinedstorage;
 import com.refinedmods.refinedstorage.api.network.Network;
 import com.refinedmods.refinedstorage.api.network.energy.EnergyNetworkComponent;
 import com.refinedmods.refinedstorage.api.network.impl.node.AbstractNetworkNode;
+import com.refinedmods.refinedstorage.api.network.impl.node.storage.StorageNetworkNode;
 import com.refinedmods.refinedstorage.api.network.node.GraphNetworkComponent;
 import com.refinedmods.refinedstorage.api.network.node.NetworkNode;
 import com.refinedmods.refinedstorage.api.network.storage.StorageNetworkComponent;
+import com.refinedmods.refinedstorage.api.storage.StateTrackedStorage;
+import com.refinedmods.refinedstorage.api.storage.composite.CompositeStorage;
 import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
+import com.refinedmods.refinedstorage.common.api.storage.SerializableStorage;
 import com.refinedmods.refinedstorage.common.api.support.network.InWorldNetworkNodeContainer;
 import com.refinedmods.refinedstorage.common.api.support.network.NetworkNodeContainerProvider;
+import com.refinedmods.refinedstorage.common.storage.StorageTypes;
 import com.refinedmods.refinedstorage.common.support.resource.FluidResource;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 //? if neoforge
@@ -25,7 +30,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.ObjLongConsumer;
 
-/** Zawartość i energia sieci Refined Storage. */
+/** Zawartość, zapełnienie dysków i energia sieci Refined Storage. */
 final class RefinedStorageAdapter extends NetworkAdapter<Network> {
     /** Po powrocie energii magazyny włączają się z opóźnieniem do sekundy; do tego czasu ich zawartości brakuje. */
     private static final int SETTLE_TICKS = 40;
@@ -95,11 +100,32 @@ final class RefinedStorageAdapter extends NetworkAdapter<Network> {
     }
 
     @Override
+    protected Reading.Value disks(Network network, boolean fluids) {
+        var type = fluids ? StorageTypes.FLUID : StorageTypes.ITEM;
+        long stored = 0;
+        long capacity = 0;
+        for (var container : network.getComponent(GraphNetworkComponent.class).getContainers()) {
+            if (!(container.getNode() instanceof StorageNetworkNode node) || !(node.getStorage() instanceof CompositeStorage storages)) {
+                continue;
+            }
+            for (var storage : storages.getSources()) {
+                if (storage instanceof StateTrackedStorage disk && disk.getCapacity() > 0
+                        && disk.getDelegate() instanceof SerializableStorage content && content.getType() == type) {
+                    stored += disk.getStored();
+                    capacity += disk.getCapacity();
+                }
+            }
+        }
+        return fluids ? new Reading.Value(Storages.milliBuckets(stored), Storages.milliBuckets(capacity))
+                : new Reading.Value(stored, capacity);
+    }
+
+    @Override
     protected void contents(Network network, ObjLongConsumer<Object> output) {
         network.getComponent(StorageNetworkComponent.class).getAll().forEach(entry -> {
             switch (entry.resource()) {
                 case ItemResource item -> output.accept(item.item(), entry.amount());
-                case FluidResource fluid -> output.accept(fluid.fluid(), entry.amount());
+                case FluidResource fluid -> output.accept(fluid.fluid(), Storages.milliBuckets(entry.amount()));
                 default -> { }
             }
         });

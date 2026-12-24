@@ -25,13 +25,15 @@ import java.util.function.ObjLongConsumer;
 import java.util.stream.Stream;
 
 /**
- * Wspólna część adapterów sieci magazynowych: zawartość całej sieci i jej energia.
+ * Wspólna część adapterów sieci magazynowych: zawartość całej sieci, zapełnienie dysków i energia.
  * Warianty tego samego przedmiotu (np. różnie zaklęte) liczą się razem.
  *
  * @param <N> sieć
  */
 public abstract class NetworkAdapter<N> implements ProbeAdapter {
     private static final String ENERGY = "energy";
+    private static final String ITEM_DISKS = "disks:item";
+    private static final String FLUID_DISKS = "disks:fluid";
     private static final String ITEM = "item:";
     private static final String FLUID = "fluid:";
     /** Lista dla gracza zaczyna się od największych zapasów; resztę znajdzie wyszukiwarka. */
@@ -57,7 +59,13 @@ public abstract class NetworkAdapter<N> implements ProbeAdapter {
 
     protected abstract Reading.Value energy(N network);
 
-    /** Podaje każdy {@link Item} i {@link Fluid} z sieci; powtórzenia się sumują. */
+    /**
+     * Łączne zapełnienie dysków i bloków magazynowych: osobno na przedmioty i na płyny, bo pełne dyski jednego rodzaju
+     * nie mają nic wspólnego z miejscem na drugi. Magazyny bez limitu się nie liczą; pojemność 0 oznacza brak dysków.
+     */
+    protected abstract Reading.Value disks(N network, boolean fluids);
+
+    /** Podaje każdy {@link Item} i {@link Fluid} (w mB) z sieci; powtórzenia się sumują. */
     protected abstract void contents(N network, ObjLongConsumer<Object> output);
 
     @Override
@@ -76,6 +84,9 @@ public abstract class NetworkAdapter<N> implements ProbeAdapter {
         result.add(new Metric(id, ENERGY));
         N network = network(context);
         if (network != null && isOnline(context)) {
+            Stream.of(ITEM_DISKS, FLUID_DISKS)
+                    .filter(key -> disks(network, key.equals(FLUID_DISKS)).capacity() > 0)
+                    .forEach(key -> result.add(new Metric(id, key)));
             contents(context, network).entrySet().stream()
                     .sorted(Map.Entry.<Object, Long>comparingByValue().reversed())
                     .limit(MAX_LISTED)
@@ -91,14 +102,23 @@ public abstract class NetworkAdapter<N> implements ProbeAdapter {
         if (network != null && metric.key().equals(ENERGY)) {
             return energy(network);
         }
+        boolean disks = isDisks(metric);
         Object content = content(metric.key());
-        if (network == null || content == null) {
+        if (network == null || content == null && !disks) {
             return new Reading.Unavailable(Component.translatable("status.patchbay.unknown_metric", metric.key()));
         }
         if (!isOnline(context)) {
             return new Reading.Unavailable(Component.translatable("status.patchbay.network_offline"));
         }
+        if (disks) {
+            Reading.Value value = disks(network, metric.key().equals(FLUID_DISKS));
+            return value.capacity() > 0 ? value : new Reading.Unavailable(Component.translatable("status.patchbay.no_disks"));
+        }
         return new Reading.Value(contents(context, network).getOrDefault(content, 0L), 0);
+    }
+
+    private static boolean isDisks(Metric metric) {
+        return metric.key().equals(ITEM_DISKS) || metric.key().equals(FLUID_DISKS);
     }
 
     private Map<Object, Long> contents(ProbeContext context, N network) {
@@ -134,6 +154,9 @@ public abstract class NetworkAdapter<N> implements ProbeAdapter {
     public final Component name(Metric metric) {
         if (metric.key().equals(ENERGY)) {
             return Component.translatable("metric.patchbay.network_energy");
+        }
+        if (isDisks(metric)) {
+            return Component.translatable(metric.key().equals(FLUID_DISKS) ? "metric.patchbay.fluid_disks" : "metric.patchbay.item_disks");
         }
         Object content = content(metric.key());
         if (content instanceof Item item) {

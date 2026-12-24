@@ -77,6 +77,17 @@ final class CompatTests {
         TestKit.entity(helper, hopper, HopperBlockEntity.class).setItem(0, new ItemStack(Items.COAL, 4));
     }
 
+    static void assertFill(GameTestHelper helper, BlockPos machine, Metric metric, double amount, double capacity) {
+        Reading reading = read(helper, machine, metric);
+        helper.assertTrue(new Reading.Value(amount, capacity).equals(reading),
+                metric + ": oczekiwano " + amount + " / " + capacity + ", jest " + reading);
+    }
+
+    static void assertUnavailable(GameTestHelper helper, BlockPos machine, Metric metric) {
+        Reading reading = read(helper, machine, metric);
+        helper.assertTrue(reading instanceof Reading.Unavailable, metric + ": oczekiwano braku danych, jest " + reading);
+    }
+
     static void assertAmount(GameTestHelper helper, BlockPos machine, Metric metric, double expected) {
         Reading reading = read(helper, machine, metric);
         helper.assertTrue(reading instanceof Reading.Value value && Math.abs(value.amount() - expected) < 0.01,
