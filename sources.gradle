@@ -21,4 +21,9 @@ var copyTestScripts = tasks.register("copyTestScripts", Copy) {
 var deleteTestWorld = tasks.register("deleteTestWorld", Delete) {
     delete layout.buildDirectory.dir("gametest/world")
 }
-tasks.named("runGameTestServer") { dependsOn copyTestScripts, deleteTestWorld }
+// Forge dla 1.20.1 bierze typ świata testów z tego pliku; w zwykłym terenie testy stałyby pod ziemią, bez światła nieba.
+var writeTestProperties = tasks.register("writeTestProperties", WriteProperties) {
+    destinationFile = layout.buildDirectory.file("gametest/server.properties")
+    property 'level-type', 'minecraft:flat'
+}
+tasks.named("runGameTestServer") { dependsOn copyTestScripts, deleteTestWorld, writeTestProperties }
