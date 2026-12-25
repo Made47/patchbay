@@ -92,7 +92,7 @@ w `versions/*/gradle.properties`.
 | Extreme Reactors | produkcja energii w generatorach | 2.4.28 |
 | Industrial Foregoing | produkcja energii w generatorach | 3.6.40 |
 | Dyson Cube Project | produkcja energii w generatorach | 1.0.2 |
-| Ender IO | produkcja energii w generatorach, połączone banki kondensatorów | 8.2.15-beta |
+| Ender IO | produkcja energii w generatorach, postęp i stany maszyn, połączone banki kondensatorów | 8.2.15-beta |
 | Applied Energistics 2 | przedmioty, płyny i energia całej sieci | 19.2.20 |
 | Refined Storage 2 | przedmioty, płyny i energia całej sieci | 2.0.10 |
 | JEI / REI / EMI | przeciąganie przedmiotu lub płynu do reguły albo monitora | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -118,6 +118,11 @@ Na dowolnym bloku ściany złożonej **macierzy indukcyjnej** (Induction Matrix)
 Na porcie macierzy lista ma też zwykłą „Energię”. Kończy się ona na około 2,1 mld FE, więc używaj „Energii macierzy”.
 
 ### Ender IO
+Sonda na maszynie odczytuje jej **postęp** w procentach, np. w Alloy Smelterze, SAG Millu, Slicerze albo Soul Binderze,
+oraz **stany**. Stan to 1, gdy jest prawdziwy, a 0, gdy nie jest, więc reguła może brzmieć „brak energii powyżej 0, włącz generator”:
+pracuje, brak energii, brak kondensatora, pełne wyjście, pełny bufor energii (generatory), brak paliwa (generator Stirlinga), zatrzymana redstonem.
+Lista pokazuje tylko te stany, które dana maszyna ma.
+
 Na dowolnym bloku połączonych **banków kondensatorów** sonda odczytuje „Energię banku kondensatorów”: energię wszystkich
 razem, w FE. Zwykła „Energia” kończy się na około 2,1 mld FE. W Minecrafcie 1.21.1 potrzeba do tego Ender IO 8.2.13
 lub nowszego, a w 26.1.2 wersji 9.0.7 lub nowszej. Produkcję energii w generatorach opisuje następna część.
@@ -133,11 +138,12 @@ Sonda na generatorze odczytuje jego **produkcję energii** w FE/t, niezależnie 
 | Extreme Reactors | reaktor chłodzony pasywnie i turbina; reaktor chłodzony aktywnie wytwarza parę, więc pokazuje 0 |
 | Industrial Foregoing | pitiful, na biopaliwo i grzybniowe (mycelial) |
 | Dyson Cube Project | odbiornik promieni (ray receiver) |
-| Ender IO | generator Stirlinga, moduły fotowoltaiczne (panele słoneczne) |
+| Ender IO | generator Stirlinga, silnik dusz (Soul Engine), moduły fotowoltaiczne (panele słoneczne) |
 
 - W reaktorach i turbinach sonda działa na dowolnym bloku gotowej konstrukcji.
-- Wiatraki Mekanism, panele słoneczne Powah i generatory Ender IO pokazują produkcję także wtedy, gdy mają pełny bufor.
+- Wiatraki Mekanism, panele słoneczne Powah oraz generatory Stirlinga i panele Ender IO pokazują produkcję także wtedy, gdy mają pełny bufor.
 - Na połączonych panelach Ender IO produkcja dotyczy jednego panelu, tego z sondą, a energia wszystkich razem.
+- Silnik dusz z Ender IO wytwarza energię porcjami, więc jego produkcja to średnia; przy pełnym buforze staje i pokazuje 0.
 - Generator Stirlinga z Ender IO bez kondensatora nie wytwarza energii, więc pokazuje 0.
 - Odbiornik promieni pokazuje całą moc, jaką może mu dać sfera Dysona, także przy pełnym buforze i gdy z tej samej sfery
   korzystają inne odbiorniki.

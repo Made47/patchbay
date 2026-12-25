@@ -10,6 +10,7 @@ public final class EnderIOCompat {
 
     public static void init() {
         ProbeAdapters.register(new EnderIOProductionAdapter());
+        ProbeAdapters.register(new MachineAdapter());
         if (hasBankNetworks()) {
             ProbeAdapters.register(new CapacitorBankAdapter());
         }

@@ -92,7 +92,7 @@ in `versions/*/gradle.properties`.
 | Extreme Reactors | energy production of generators | 2.4.28 |
 | Industrial Foregoing | energy production of generators | 3.6.40 |
 | Dyson Cube Project | energy production of generators | 1.0.2 |
-| Ender IO | energy production of generators, joined capacitor banks | 8.2.15-beta |
+| Ender IO | energy production of generators, progress and state of machines, joined capacitor banks | 8.2.15-beta |
 | Applied Energistics 2 | items, fluids and energy of the whole network | 19.2.20 |
 | Refined Storage 2 | items, fluids and energy of the whole network | 2.0.10 |
 | JEI / REI / EMI | dragging an item or fluid into a rule or monitor | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -118,6 +118,11 @@ On any wall block of a finished **induction matrix**, also on structural glass, 
 On an induction port the list also has the plain "Energy" value. It stops at about 2.1 billion FE, so use "Matrix energy".
 
 ### Ender IO
+A probe on a machine reads its **progress** in percent, for example of an alloy smelter, SAG mill, slicer or soul binder,
+and its **states**. A state is 1 when it is true and 0 when it is not, so a rule can say "out of energy above 0, switch the generator on":
+working, out of energy, no capacitor, output full, energy buffer full (generators), no fuel (stirling generator), stopped by redstone.
+The list shows only the states that the machine has.
+
 On any block of joined **capacitor banks** a probe reads "Capacitor bank energy": the energy of all of them together, in FE.
 The plain "Energy" value stops at about 2.1 billion FE. On Minecraft 1.21.1 this needs Ender IO 8.2.13 or newer,
 and on 26.1.2 9.0.7 or newer. Energy production of generators is described below.
@@ -133,11 +138,12 @@ A probe on a generator reads its **energy production** in FE/t, whatever amount 
 | Extreme Reactors | passively cooled reactor, turbine; an actively cooled reactor makes steam, so it shows 0 |
 | Industrial Foregoing | pitiful, biofuel and mycelial generators |
 | Dyson Cube Project | ray receiver |
-| Ender IO | stirling generator, photovoltaic modules (solar panels) |
+| Ender IO | stirling generator, soul engine, photovoltaic modules (solar panels) |
 
 - On a reactor or turbine, the probe works on any block of the finished structure.
-- Mekanism wind generators, Powah solar panels and Ender IO generators keep showing their output when their buffer is full.
+- Mekanism wind generators, Powah solar panels, and Ender IO stirling generators and solar panels keep showing their output when their buffer is full.
 - On joined Ender IO solar panels the production is that of the one panel with the probe, and the energy is that of all of them.
+- An Ender IO soul engine makes energy in portions, so its production is an average; it stops and shows 0 when its buffer is full.
 - An Ender IO stirling generator without a capacitor makes no energy, so it shows 0.
 - A ray receiver shows all the power its Dyson sphere can give it, also when its buffer is full or other receivers share the sphere.
 
