@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
+import pl.geesio.patchbay.Patchbay;
 import pl.geesio.patchbay.api.Metric;
 import pl.geesio.patchbay.api.ProbeContext;
 import pl.geesio.patchbay.api.Reading;
@@ -16,12 +17,21 @@ import pl.geesio.patchbay.platform.Storages;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /** Płyny w mB: łącznie ({@link #TOTAL}) albo jednego rodzaju (klucz to id płynu). */
 public final class FluidAdapter extends CapabilityAdapter<List<Storages.Tank>> {
     public static final String TOTAL = "total";
     public static final FluidAdapter INSTANCE = new FluidAdapter();
+
+    private static final List<Function<ProbeContext, List<Storages.Tank>>> SOURCES = new CopyOnWriteArrayList<>();
+
+    /** Dla maszyn, które przez standardowe API podają złe dane; null znaczy, że to nie ta maszyna. */
+    public static void addSource(Function<ProbeContext, List<Storages.Tank>> source) {
+        SOURCES.add(source);
+    }
 
     private FluidAdapter() {
         super("fluids");
@@ -30,6 +40,17 @@ public final class FluidAdapter extends CapabilityAdapter<List<Storages.Tank>> {
     @Nullable
     @Override
     protected List<Storages.Tank> find(ProbeContext context, @Nullable Direction side) {
+        for (Function<ProbeContext, List<Storages.Tank>> source : SOURCES) {
+            try {
+                List<Storages.Tank> tanks = source.apply(context);
+                if (tanks != null) {
+                    return tanks;
+                }
+            } catch (RuntimeException | LinkageError e) {
+                SOURCES.remove(source);
+                Patchbay.LOGGER.error("Własny odczyt płynów nie działa z tą wersją moda, wracam do standardowego", e);
+            }
+        }
         return Storages.fluids(context, side);
     }
 

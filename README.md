@@ -14,12 +14,12 @@ relays switch machines on and off. All code and art are original.
 ## Versions
 | Minecraft | NeoForge | Integrations |
 |---|---|---|
-| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Ender IO, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
-| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, Ender IO, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
+| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Ender IO, Tinkers' Construct, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, Ender IO, Neo Tinkers', AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
 | 26.1.2 | 26.1.2.130 | Powah, Industrial Foregoing, Ender IO, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
-| 26.3 | 26.3.0.119 | Powah, AE2, Jade, JEI, REI |
-| 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
-| 26.4.1 | 26.4.1.5-beta | AE2, Jade, JEI, REI |
+| 26.3 | 26.3.0.119 | Powah, Neo Tinkers', AE2, Jade, JEI, REI |
+| 26.4 | 26.4.0.34-beta | Neo Tinkers', Jade, JEI, REI |
+| 26.4.1 | 26.4.1.5-beta | Neo Tinkers', AE2, Jade, JEI, REI |
 
 | Minecraft | Fabric API | Integrations |
 |---|---|---|
@@ -93,6 +93,7 @@ in `versions/*/gradle.properties`.
 | Industrial Foregoing | energy production of generators | 3.6.40 |
 | Dyson Cube Project | energy production of generators | 1.0.2 |
 | Ender IO | energy production of generators, progress and state of machines, joined capacitor banks | 8.2.15-beta |
+| Neo Tinkers' (Tinkers' Construct) | how full a smeltery is, heating, temperature, melting and casting progress | v42 |
 | Applied Energistics 2 | items, fluids and energy of the whole network | 19.2.20 |
 | Refined Storage 2 | items, fluids and energy of the whole network | 2.0.10 |
 | JEI / REI / EMI | dragging an item or fluid into a rule or monitor | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -126,6 +127,18 @@ The list shows only the states that the machine has.
 On any block of joined **capacitor banks** a probe reads "Capacitor bank energy": the energy of all of them together, in FE.
 The plain "Energy" value stops at about 2.1 billion FE. On Minecraft 1.21.1 this needs Ender IO 8.2.13 or newer,
 and on 26.1.2 9.0.7 or newer. Energy production of generators is described below.
+
+### Tinkers' Construct
+On Minecraft 1.20.1 this is the original Tinkers' Construct, 3.10 or newer; on newer versions its port Neo Tinkers'.
+
+- On the controller of a **smeltery or foundry**, or on a drain, a probe reads the molten fluids, also in percent of the whole tank.
+- On the controller and on most other blocks of the finished structure: **structure complete**, **heating** (1 or 0), **temperature** in °C and
+  **melting progress**, the average of all items that are melting. For an alarm about a broken wall put the probe on the controller,
+  because the other blocks have no data once the structure is incomplete.
+- On a **melter** and an **alloyer**: heating and temperature, on a melter also melting progress.
+- On a **casting table or basin**: casting progress, from the moment it is full of fluid.
+
+Tinkers' machines burn fuel only when they have something to melt or alloy, so an idle one shows heating 0 and temperature 0 even with fuel in its tank.
 
 ### Energy production
 A probe on a generator reads its **energy production** in FE/t, whatever amount the cables take away:
@@ -200,7 +213,7 @@ in your mod constructor (`onInitialize` on Fabric). An adapter that throws is lo
 - [x] Rule editor
 - [x] Monitor
 - [x] Create adapter, first alpha
-- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, Ender IO, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
+- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, Ender IO, Tinkers' Construct, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Joined monitors
 - [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 and 26.4.1
 - [x] Fabric for the same Minecraft versions

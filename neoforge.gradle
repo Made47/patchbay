@@ -26,7 +26,7 @@ stonecutter {
     constants.put('neoforge', !legacy)
     constants.put('forge', legacy)
     constants.put('fabric', false)
-    for (name in ['create', 'mekanism', 'mekanismgenerators', 'powah', 'generatorgalore', 'bigreactors', 'industrialforegoing', 'dysoncubeproject', 'enderio', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
+    for (name in ['create', 'mekanism', 'mekanismgenerators', 'powah', 'generatorgalore', 'bigreactors', 'industrialforegoing', 'dysoncubeproject', 'enderio', 'tconstruct', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
         constants.put(name, integrations.containsKey(name))
     }
 }
@@ -52,6 +52,15 @@ repositories {
         url = "https://www.cursemaven.com"
         content {
             includeGroup "curse.maven"
+        }
+    }
+    // Neo Tinkers' i Neo Mantle, na Modrinth ich nie ma: vancevoj:<repozytorium>:<tag wydania>:<reszta nazwy pliku>
+    ivy {
+        url = "https://github.com"
+        patternLayout { artifact '[organisation]/[module]/releases/download/[revision]/[module]-[classifier].[ext]' }
+        metadataSources { artifact() }
+        content {
+            includeGroup "vancevoj"
         }
     }
     // Biblioteki wypakowane z modów dla 1.20.1, patrz bundles niżej
