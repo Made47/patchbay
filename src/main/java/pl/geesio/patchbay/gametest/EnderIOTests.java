@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -29,6 +30,7 @@ public final class EnderIOTests {
     private static final BlockPos MACHINE = new BlockPos(3, 1, 3);
     private static final Metric PRODUCTION = CompatTests.metric("enderio_energy_production", "rate");
     private static final Metric BANK = CompatTests.metric("capacitor_bank", "stored");
+    private static final Metric STORED = CompatTests.metric("energy", "stored");
     private static final String PANEL = "enderio:energetic_photovoltaic_module";
     private static final int BANK_CAPACITY = 500_000;
 
@@ -48,22 +50,30 @@ public final class EnderIOTests {
         CompatTests.assertProduces(helper, MACHINE, PRODUCTION, 50, 40);
     }
 
-    @ModTest
+    /** Światło liczy osobny wątek gry, więc panel zauważa niebo i dach dopiero po chwili. */
+    @ModTest(timeoutTicks = 400)
     public static void readsSolarPanel(GameTestHelper helper) {
-        noon(helper);
+        // w południe moc paneli przez dłuższy czas się nie zmienia
+        var server = helper.getLevel().getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
         CompatTests.placeWithProbe(helper, MACHINE, PANEL);
-        CompatTests.assertProduces(helper, MACHINE, PRODUCTION, 10, 20);
-    }
-
-    @ModTest
-    public static void coveredSolarPanelProducesNothing(GameTestHelper helper) {
-        noon(helper);
-        helper.setBlock(MACHINE.above(3), Blocks.STONE);
-        CompatTests.placeWithProbe(helper, MACHINE, PANEL);
-        helper.runAfterDelay(20, () -> {
-            CompatTests.assertAmount(helper, MACHINE, PRODUCTION, 0);
-            helper.succeed();
-        });
+        double[] before = new double[2];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(CompatTests.amount(helper, MACHINE, PRODUCTION) > 0,
+                        "panel nie pracuje, światło nieba: "
+                                + helper.getLevel().getBrightness(LightLayer.SKY, helper.absolutePos(MACHINE.above()))))
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    before[0] = CompatTests.amount(helper, MACHINE, PRODUCTION);
+                    before[1] = CompatTests.amount(helper, MACHINE, STORED);
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    CompatTests.assertAmount(helper, MACHINE, STORED, before[1] + 20 * before[0]);
+                    helper.setBlock(MACHINE.above(3), Blocks.STONE);
+                })
+                .thenWaitUntil(() -> CompatTests.assertAmount(helper, MACHINE, PRODUCTION, 0))
+                .thenSucceed();
     }
 
     /** Energia trafia do drugiego banku, a sonda wisi na pierwszym. */
@@ -93,11 +103,5 @@ public final class EnderIOTests {
         //?} else {
         /*bank.getExposedEnergyStorage().addEnergy(energy);
         *///?}
-    }
-
-    /** W południe moc paneli przez dłuższy czas się nie zmienia. */
-    private static void noon(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
     }
 }
