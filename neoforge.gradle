@@ -8,8 +8,12 @@ var mc = stonecutter.current.version
 var legacy = mc == '1.20.1'
 apply plugin: legacy ? 'net.neoforged.moddev.legacyforge' : 'net.neoforged.moddev'
 var loader = legacy ? legacyForge : neoForge
+var notation = { String id -> id.count(':') > 1 ? id : "maven.modrinth:$id".toString() }
 var integrations = project.properties.findAll { it.key.startsWith('mod.') }
-        .collectEntries { [it.key.substring(4), it.value.split(',').collect { id -> id.count(':') > 1 ? id : "maven.modrinth:$id".toString() }] }
+        .collectEntries { [it.key.substring(4), it.value.split(',').collect(notation)] }
+var bundles = project.properties.findAll { it.key.startsWith('bundle.') }.collectEntries { [it.key.substring(7), notation(it.value)] }
+// Poza build/, bo zapamiętana konfiguracja Gradle nie wypakuje tych plików ponownie po zadaniu clean.
+var bundledLibraries = rootProject.file(".gradle/bundled-libraries/${project.name}")
 
 version = "${mod_version}+${mc}-neoforge"
 group = mod_group_id
@@ -22,7 +26,7 @@ stonecutter {
     constants.put('neoforge', !legacy)
     constants.put('forge', legacy)
     constants.put('fabric', false)
-    for (name in ['create', 'mekanism', 'mekanismgenerators', 'powah', 'generatorgalore', 'bigreactors', 'industrialforegoing', 'dysoncubeproject', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
+    for (name in ['create', 'mekanism', 'mekanismgenerators', 'powah', 'generatorgalore', 'bigreactors', 'industrialforegoing', 'dysoncubeproject', 'enderio', 'ae2', 'refinedstorage', 'refinedstorage1', 'kubejs', 'jade', 'jei', 'emi', 'rei']) {
         constants.put(name, integrations.containsKey(name))
     }
 }
@@ -50,13 +54,13 @@ repositories {
             includeGroup "curse.maven"
         }
     }
-    // Biblioteki wypakowane z Create dla 1.20.1, patrz create_bundle niżej
+    // Biblioteki wypakowane z modów dla 1.20.1, patrz bundles niżej
     ivy {
-        url = layout.buildDirectory.dir('create-libraries')
+        url = bundledLibraries
         patternLayout { artifact '[module]-[revision].[ext]' }
         metadataSources { artifact() }
         content {
-            includeGroup "create.bundle"
+            includeGroup "bundled"
         }
     }
 }
@@ -125,19 +129,32 @@ dependencies {
     (wanted - missing).each { name ->
         integrations[name].each { add(legacy ? 'modRuntimeOnly' : 'runtimeOnly', it) { transitive = false } }
     }
-    // Biblioteki, które Create dla 1.20.1 ma w środku; uruchamiana ze źródeł gra ich tam nie znajdzie.
-    if (project.hasProperty('create_bundle') && wanted.contains('create')) {
-        var libraries = layout.buildDirectory.dir('create-libraries').get().asFile
-        var bundle = configurations.detachedConfiguration(dependencies.create(project.create_bundle)).setTransitive(false)
-        copy {
-            from(zipTree(bundle.singleFile)) { include 'META-INF/jarjar/*.jar'; exclude '**/mixinextras*' }
-            eachFile { path = name }
-            includeEmptyDirs = false
-            into libraries
+    // Mody z bibliotekami w środku (bundle.*). Od 1.20.5 gra sama je znajduje, ale kompilator potrzebuje klas z Ender IO Core;
+    // w 1.20.1 jest odwrotnie: biblioteki są potrzebne dopiero grze uruchamianej ze źródeł.
+    // Bez zipTree: nie otwiera Ender IO tam, gdzie system nie używa UTF-8, bo jedna z nazw plików ma nietypowy znak.
+    var libraries = bundledLibraries
+    var unpack = { File mod ->
+        try (var zip = new java.util.zip.ZipFile(mod)) {
+            var read = { String path -> zip.getInputStream(zip.getEntry(path)).bytes }
+            // Tylko pliki z listy: Ender IO dla 1.20.1 ma obok nich nieużywane biblioteki, np. Guavę.
+            var paths = new groovy.json.JsonSlurper().parse(read('META-INF/jarjar/metadata.json')).jars*.path
+            libraries.mkdirs()
+            return paths.findAll { !it.contains('mixinextras') }.collect { path ->
+                var file = new File(libraries, path.substring(path.lastIndexOf('/') + 1))
+                file.bytes = read(path)
+                return file
+            }
         }
-        libraries.eachFile { file ->
-            var parts = file.name.replace('.jar', '') =~ /^(.*?)-([^-]*\d.*)$/
-            modRuntimeOnly("create.bundle:${parts[0][1]}:${parts[0][2]}") { transitive = false }
+    }
+    bundles.each { name, source ->
+        var bundle = configurations.detachedConfiguration(dependencies.create(source)).setTransitive(false)
+        if (!legacy) {
+            compileOnly files(provider { unpack(bundle.singleFile) })
+        } else if (wanted.contains(name)) {
+            unpack(bundle.singleFile).each { file ->
+                var parts = file.name.replace('.jar', '') =~ /^(.*?)-([^-]*\d.*)$/
+                modRuntimeOnly("bundled:${parts[0][1]}:${parts[0][2]}") { transitive = false }
+            }
         }
     }
 }

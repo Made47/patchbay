@@ -13,9 +13,9 @@ wykonuje reguły, a przekaźniki włączają i wyłączają maszyny. Cały kod i
 ## Wersje
 | Minecraft | NeoForge | Integracje |
 |---|---|---|
-| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
-| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
-| 26.1.2 | 26.1.2.130 | Powah, Industrial Foregoing, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
+| 1.20.1 | 47.1.106 (Forge 47.1) | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Ender IO, AE2, Refined Storage 1, KubeJS, Jade, JEI, REI, EMI |
+| 1.21.1 | 21.1.268 | Create, Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, Ender IO, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI, EMI |
+| 26.1.2 | 26.1.2.130 | Powah, Industrial Foregoing, Ender IO, AE2, Refined Storage 2, KubeJS, Jade, JEI, REI |
 | 26.3 | 26.3.0.119 | Powah, AE2, Jade, JEI, REI |
 | 26.4 | 26.4.0.34-beta | Jade, JEI, REI |
 | 26.4.1 | 26.4.1.5-beta | AE2, Jade, JEI, REI |
@@ -92,6 +92,7 @@ w `versions/*/gradle.properties`.
 | Extreme Reactors | produkcja energii w generatorach | 2.4.28 |
 | Industrial Foregoing | produkcja energii w generatorach | 3.6.40 |
 | Dyson Cube Project | produkcja energii w generatorach | 1.0.2 |
+| Ender IO | produkcja energii w generatorach, połączone banki kondensatorów | 8.2.15-beta |
 | Applied Energistics 2 | przedmioty, płyny i energia całej sieci | 19.2.20 |
 | Refined Storage 2 | przedmioty, płyny i energia całej sieci | 2.0.10 |
 | JEI / REI / EMI | przeciąganie przedmiotu lub płynu do reguły albo monitora | 19.76.1 / 16.0.799 / 1.1.24 |
@@ -116,6 +117,11 @@ Na dowolnym bloku ściany złożonej **macierzy indukcyjnej** (Induction Matrix)
 
 Na porcie macierzy lista ma też zwykłą „Energię”. Kończy się ona na około 2,1 mld FE, więc używaj „Energii macierzy”.
 
+### Ender IO
+Na dowolnym bloku połączonych **banków kondensatorów** sonda odczytuje „Energię banku kondensatorów”: energię wszystkich
+razem, w FE. Zwykła „Energia” kończy się na około 2,1 mld FE. W Minecrafcie 1.21.1 potrzeba do tego Ender IO 8.2.13
+lub nowszego, a w 26.1.2 wersji 9.0.7 lub nowszej. Produkcję energii w generatorach opisuje następna część.
+
 ### Produkcja energii
 Sonda na generatorze odczytuje jego **produkcję energii** w FE/t, niezależnie od tego, ile zabierają kable:
 
@@ -127,9 +133,12 @@ Sonda na generatorze odczytuje jego **produkcję energii** w FE/t, niezależnie 
 | Extreme Reactors | reaktor chłodzony pasywnie i turbina; reaktor chłodzony aktywnie wytwarza parę, więc pokazuje 0 |
 | Industrial Foregoing | pitiful, na biopaliwo i grzybniowe (mycelial) |
 | Dyson Cube Project | odbiornik promieni (ray receiver) |
+| Ender IO | generator Stirlinga, moduły fotowoltaiczne (panele słoneczne) |
 
 - W reaktorach i turbinach sonda działa na dowolnym bloku gotowej konstrukcji.
-- Wiatraki Mekanism i panele słoneczne Powah pokazują produkcję także wtedy, gdy mają pełny bufor.
+- Wiatraki Mekanism, panele słoneczne Powah i generatory Ender IO pokazują produkcję także wtedy, gdy mają pełny bufor.
+- Na połączonych panelach Ender IO produkcja dotyczy jednego panelu, tego z sondą, a energia wszystkich razem.
+- Generator Stirlinga z Ender IO bez kondensatora nie wytwarza energii, więc pokazuje 0.
 - Odbiornik promieni pokazuje całą moc, jaką może mu dać sfera Dysona, także przy pełnym buforze i gdy z tej samej sfery
   korzystają inne odbiorniki.
 
@@ -188,7 +197,7 @@ do restartu, a pozostałe działają dalej.
 - [x] Edytor reguł
 - [x] Monitor
 - [x] Adapter Create i pierwsza alfa
-- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
+- [x] Mekanism, Powah, Generator Galore, Extreme Reactors, Industrial Foregoing, Dyson Cube Project, Ender IO, AE2, Refined Storage, JEI, REI, EMI, Jade, KubeJS
 - [x] Łączenie monitorów
 - [x] NeoForge 1.20.1, 26.1.2, 26.3, 26.4 i 26.4.1
 - [x] Fabric dla tych samych wersji Minecrafta

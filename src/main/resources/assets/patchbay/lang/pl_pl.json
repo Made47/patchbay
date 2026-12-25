@@ -18,6 +18,7 @@
   "metric.patchbay.induction_matrix.stored": "Energia macierzy (FE)",
   "metric.patchbay.induction_matrix.input": "Wejście macierzy (FE/t)",
   "metric.patchbay.induction_matrix.output": "Wyjście macierzy (FE/t)",
+  "metric.patchbay.capacitor_bank": "Energia banku kondensatorów (FE)",
   "metric.patchbay.network_energy": "Energia sieci",
   "metric.patchbay.in_network": "%s (sieć)",
   "metric.patchbay.item_disks": "Dyski na przedmioty (sieć)",

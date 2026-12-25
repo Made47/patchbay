@@ -18,6 +18,7 @@
   "metric.patchbay.induction_matrix.stored": "Matrix energy (FE)",
   "metric.patchbay.induction_matrix.input": "Matrix input (FE/t)",
   "metric.patchbay.induction_matrix.output": "Matrix output (FE/t)",
+  "metric.patchbay.capacitor_bank": "Capacitor bank energy (FE)",
   "metric.patchbay.network_energy": "Network energy",
   "metric.patchbay.in_network": "%s (network)",
   "metric.patchbay.item_disks": "Item disks (network)",

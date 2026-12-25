@@ -231,6 +231,7 @@ LANG = {
     "metric.patchbay.induction_matrix.stored": ("Matrix energy (FE)", "Energia macierzy (FE)"),
     "metric.patchbay.induction_matrix.input": ("Matrix input (FE/t)", "Wejście macierzy (FE/t)"),
     "metric.patchbay.induction_matrix.output": ("Matrix output (FE/t)", "Wyjście macierzy (FE/t)"),
+    "metric.patchbay.capacitor_bank": ("Capacitor bank energy (FE)", "Energia banku kondensatorów (FE)"),
     "metric.patchbay.network_energy": ("Network energy", "Energia sieci"),
     "metric.patchbay.in_network": ("%s (network)", "%s (sieć)"),
     "metric.patchbay.item_disks": ("Item disks (network)", "Dyski na przedmioty (sieć)"),
